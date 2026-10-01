@@ -9,12 +9,27 @@ public static class UnityWebExport
 {
     [Serializable] public class Slice { public int offset,count; }
     [Serializable] public class Geometry { public string name; public Slice vertices,normals,uv,indices; public List<Slice> morphs=new List<Slice>(); }
-    [Serializable] public class MaterialInfo {public string name;public float[] color;public float opacity;}
+    [Serializable] public class MaterialInfo
+    {
+        public string name,shader,detailTexture,normalTexture;
+        public float[] color,emission,rimColor;
+        public float opacity,detailScale,bumpStrength,smoothness,rimStrength,normalStrength,intensity;
+    }
     [Serializable] public class Node {public string name;public int parent,mesh=-1,material=-1;public float[] position,rotation,scale;}
     [Serializable] public class Frame {public float time;public float[] position,rotation,scale,weights;}
     [Serializable] public class Document {public List<Geometry> meshes=new List<Geometry>();public List<MaterialInfo> materials=new List<MaterialInfo>();public List<Node> nodes=new List<Node>();public List<Frame> frames=new List<Frame>();}
     static float[] V(Vector3 v){return new[]{-v.x,v.y,v.z};}
     static float[] Q(Quaternion q){return new[]{q.x,-q.y,-q.z,q.w};}
+    static float F(Material m,string property,float fallback){return m.HasProperty(property)?m.GetFloat(property):fallback;}
+    static float[] C(Material m,string property,Color fallback){Color c=m.HasProperty(property)?m.GetColor(property):fallback;return new[]{c.r,c.g,c.b};}
+    static string CopyTexture(Material m,string property,string directory)
+    {
+        if(!m.HasProperty(property))return null;var texture=m.GetTexture(property);if(!texture)return null;
+        string asset=AssetDatabase.GetAssetPath(texture);if(string.IsNullOrEmpty(asset)||!asset.EndsWith(".png",StringComparison.OrdinalIgnoreCase))return null;
+        string name=Path.GetFileName(asset),folder=Path.Combine(directory,"textures"),target=Path.Combine(folder,name);
+        Directory.CreateDirectory(folder);if(!File.Exists(target))File.Copy(Path.GetFullPath(asset),target);
+        return "textures/"+name;
+    }
     static Slice Floats(BinaryWriter w,float[] a){var s=new Slice{offset=(int)w.BaseStream.Position,count=a.Length};foreach(var v in a)w.Write(v);return s;}
     static Slice Vectors(BinaryWriter w,Vector3[] a){var f=new float[a.Length*3];for(int i=0;i<a.Length;i++){f[i*3]=-a[i].x;f[i*3+1]=a[i].y;f[i*3+2]=a[i].z;}return Floats(w,f);}
     public static string ExportBiology(string directory)
@@ -47,7 +62,11 @@ public static class UnityWebExport
                         n.material=d.materials.Count;mats[m.GetInstanceID()]=n.material;
                         Color color=m.HasProperty("_BaseColor")?m.GetColor("_BaseColor"):m.HasProperty("_Color")?m.GetColor("_Color"):Color.white;
                         float opacity=m.HasProperty("_Opacity")?m.GetFloat("_Opacity"):color.a;
-                        d.materials.Add(new MaterialInfo{name=m.name,color=new[]{color.r,color.g,color.b,1f},opacity=opacity});
+                        d.materials.Add(new MaterialInfo{name=m.name,shader=m.shader?m.shader.name:"",color=new[]{color.r,color.g,color.b,1f},opacity=opacity,
+                            emission=C(m,"_EmissionColor",Color.black),rimColor=C(m,"_RimColor",Color.black),
+                            detailTexture=CopyTexture(m,"_DetailTex",directory),normalTexture=CopyTexture(m,"_NormalMap",directory),
+                            detailScale=F(m,"_DetailScale",1),bumpStrength=F(m,"_BumpStrength",0),smoothness=F(m,"_Smoothness",.45f),
+                            rimStrength=F(m,"_RimStrength",0),normalStrength=F(m,"_NormalStrength",0),intensity=F(m,"_Intensity",1)});
                     }
                 }
                 d.nodes.Add(n);

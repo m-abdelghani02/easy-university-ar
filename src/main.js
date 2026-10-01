@@ -8,11 +8,13 @@ import {USDZExporter} from 'three/addons/exporters/USDZExporter.js';
 import {courses} from './courses.js';
 import {PhysicsModel} from './physics.js';
 import {MathModel} from './math.js';
+import {applyUnityCellMaterials} from './cell-materials.js';
 const $=id=>document.getElementById(id),app=$('app');
 let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current='heart',progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=true,loading=false,loadId=0;
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
 let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
+const biologyMaterialsReady=new WeakSet();
 const iosAssets=new Map();
 const data=()=>courses[current];
 const isiOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -40,13 +42,13 @@ async function loadCourse(key){
  if(arSession)await arSession.end();const id=++loadId;loading=true;loadError=false;current=key;progress=0;playing=false;flow=false;external=false;lastPhase=-1;clearCourse();refreshUI();status('Chargement du modèle…');$('explore').disabled=true;
  readyPromise=(async()=>{try{
   if(key==='math'){math=new MathModel();model=math.root;content.add(model);}else if(key==='physics'){physics=new PhysicsModel();model=physics.root;content.add(model);}else{
-   let gltf=cache.get(key);if(!gltf){gltf=await new GLTFLoader().loadAsync('/models/'+data().asset+'.glb');cache.set(key,gltf);}if(id!==loadId)return;
+   let gltf=cache.get(key);if(!gltf){gltf=await new GLTFLoader().loadAsync('/models/'+data().asset+'.glb');cache.set(key,gltf);}if(id!==loadId)return;if(key==='biology'&&!biologyMaterialsReady.has(gltf)){await applyUnityCellMaterials(gltf);biologyMaterialsReady.add(gltf);}
    model=cloneSkeleton(gltf.scene);mixer=new THREE.AnimationMixer(model);if(gltf.animations.length){action=mixer.clipAction(gltf.animations[0]);action.play();}
    if(key==='biology'){
     // Fit the union of all seven phases, including separated daughter cells.
     const union=new THREE.Box3();for(let i=0;i<=7;i++){mixer.setTime(Math.min(20.999,i*3));model.updateMatrixWorld(true);union.union(new THREE.Box3().setFromObject(model));}mixer.setTime(0);const mount=new THREE.Group();mount.add(model);model.position.sub(union.getCenter(new THREE.Vector3()));mount.scale.setScalar(4/Math.max(union.getSize(new THREE.Vector3()).y,.01));content.add(mount);content.rotation.y=-.15;
    }else{mixer.setTime(.5);content.add(normalise(model));prepareHeart();content.rotation.y=0;}
-   model.traverse(obj=>{if(obj.isMesh){obj.frustumCulled=false;if(key==='biology'&&obj.material){const m=obj.material;const name=m.name.toLowerCase();const colors={chromatin:0x9345ed,spindle:0x26b9ed,aster:0xffbf45,centrosome:0xffbf45,mitochondria:0xed704a,golgi:0xe0a341,endoplasmicreticulum:0x43b59b,lysosome:0xde5f8a,peroxisome:0x74be51,ribosome:0x85bebe};if(colors[name])m.color.setHex(colors[name]);m.roughness=.4;m.metalness=.12;if(['membrane','cytoplasm','nuclearenvelope'].includes(name)){m.color.setHex(name==='nuclearenvelope'?0x735eb8:0x2483ba);m.transparent=true;m.opacity=name==='cytoplasm'?.025:name==='membrane'?.08:.08;m.depthWrite=false;obj.renderOrder=10;}m.envMapIntensity=.4;}if(key==='heart'&&obj.material){obj.material.side=THREE.DoubleSide;obj.material.roughness=Math.max(.28,obj.material.roughness||.4);}}});
+   model.traverse(obj=>{if(obj.isMesh){obj.frustumCulled=false;if(key==='biology'&&obj.material){const meta=obj.material.userData?.easyUniversity||{},shader=meta.shader||'';obj.material.envMapIntensity=.4;if(shader.endsWith('/Membrane'))obj.renderOrder=3;else if(shader.endsWith('/Cytoplasm'))obj.renderOrder=1;else if(shader.endsWith('/NuclearEnvelope'))obj.renderOrder=2;}if(key==='heart'&&obj.material){obj.material.side=THREE.DoubleSide;obj.material.roughness=Math.max(.28,obj.material.roughness||.4);}}});
   }
   if(id!==loadId)return;loading=false;$('explore').disabled=false;updateModel();focus();status('');refreshUI();updateSize();$('ar').disabled=false;if(isiOS()){if(key==='physics'||key==='math')preparePhysicsAR();else prepareIOSAsset(key);}
  }catch(error){if(id!==loadId)return;loading=false;loadError=true;status('Le modèle n’a pas pu se charger. Rechargez la page.');console.error(error);}})();return readyPromise;
@@ -126,3 +128,4 @@ document.addEventListener('input',e=>{if(['math-a','math-b','math-h','math-r'].i
 app.addEventListener('beforexrselect',e=>{if(e.target.closest('button,input,.controls'))e.preventDefault();});
 window.easyUniversity={debug:()=>({box:new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).toArray(),rotation:content.rotation.toArray(),visibleMeshes:(()=>{let list=[];model?.traverseVisible(o=>{if(o.isMesh)list.push({name:o.name,color:o.material?.color?.getHexString(),scale:o.getWorldScale(new THREE.Vector3()).toArray()});});return list;})()}),get state(){return {course:current,progress,playing,loading,phase:phaseIndex(),ar:!!arSession,cameraDistance:camera.position.distanceTo(controls.target),math:math?{...math.params,fraction:math.fraction,cutaway:math.cutaway,weightedMode:math.weighted,accumulated:math.params.volume*(2*progress**2-progress**4)}:null,physics:physics?{B:physics.B,v:physics.v,angle:physics.angle,sign:physics.sign,...physics.params}:null};},ready:()=>readyPromise};
 init();
+

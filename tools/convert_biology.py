@@ -3,7 +3,17 @@ import json,struct,array
 root=Path(__file__).resolve().parents[1]
 src=root/'tools/unity-export'
 d=json.loads((src/'biology.json').read_text());raw=(src/'biology.bin').read_bytes()
-g={'asset':{'version':'2.0','generator':'Easy University · Unity MCP export'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[],'meshes':[],'materials':[],'bufferViews':[],'accessors':[],'animations':[]}
+g={'asset':{'version':'2.0','generator':'Easy University · Unity material and animation export'},'scene':0,'scenes':[{'nodes':[0]}],'nodes':[],'meshes':[],'materials':[],'bufferViews':[],'accessors':[],'animations':[],'images':[],'textures':[],'samplers':[{'wrapS':10497,'wrapT':10497,'magFilter':9729,'minFilter':9987}]}
+texture_indices={}
+def add_texture(relative):
+    if not relative:return None
+    if relative in texture_indices:return texture_indices[relative]
+    path=src/relative
+    if not path.is_file():return None
+    while len(blob)%4:blob.append(0)
+    data=path.read_bytes();view=len(g['bufferViews']);g['bufferViews'].append({'buffer':0,'byteOffset':len(blob),'byteLength':len(data)});blob.extend(data)
+    image=len(g['images']);g['images'].append({'name':path.stem,'bufferView':view,'mimeType':'image/png'})
+    index=len(g['textures']);g['textures'].append({'sampler':0,'source':image});texture_indices[relative]=index;return index
 blob=bytearray()
 def accessor(values,kind,ctype=5126,limits=False):
     width={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4}[kind]
@@ -15,11 +25,18 @@ def accessor(values,kind,ctype=5126,limits=False):
     g['accessors'].append(a);return len(g['accessors'])-1
 def read(s,integer=False):return list(struct.unpack_from('<'+('I' if integer else 'f')*s['count'],raw,s['offset']))
 for m in d['materials']:
-    name=m['name'].lower();c=m['color'];alpha=1
-    if any(k in name for k in ['membrane','cytoplasm','gel interior','envelope']):c=[.12,.52,.83,1];alpha=.13 if 'gel' in name or 'cytoplasm' in name else .22
-    mat={'name':m['name'],'pbrMetallicRoughness':{'baseColorFactor':c[:3]+[alpha],'metallicFactor':.18,'roughnessFactor':.32},'doubleSided':True}
+    color=m['color'];opacity=max(0,min(1,m.get('opacity',1)))
+    shader=m.get('shader','')
+    extra={'shader':shader,'detailScale':m.get('detailScale',1),'bumpStrength':m.get('bumpStrength',0),'smoothness':m.get('smoothness',.45),'opacity':opacity,'rimStrength':m.get('rimStrength',0),'normalStrength':m.get('normalStrength',0),'intensity':m.get('intensity',1),'rimColor':m.get('rimColor',[0,0,0]),'emission':m.get('emission',[0,0,0])}
+    detail=add_texture(m.get('detailTexture'));normal=add_texture(m.get('normalTexture'))
+    if detail is not None:extra['detailTexture']=detail
+    if normal is not None:extra['normalTexture']=normal
+    rough=max(.12,min(1,1-extra['smoothness']))
+    alpha=opacity if shader.endswith('/Membrane') or shader.endswith('/Cytoplasm') else 1
+    color_rgba=color[:3]+[alpha]
+    mat={'name':m['name'],'pbrMetallicRoughness':{'baseColorFactor':color_rgba,'metallicFactor':0,'roughnessFactor':rough},'doubleSided':False,'extras':{'easyUniversity':extra}}
     if alpha<1:mat['alphaMode']='BLEND'
-    if any(k in name for k in ['spindle','microtubule','centrosome','fluorescent']):mat['emissiveFactor']=[v*.25 for v in c[:3]]
+    if any(abs(x)>1e-5 for x in extra['emission']):mat['emissiveFactor']=extra['emission']
     g['materials'].append(mat)
 meshcache={}
 def mesh_for(index,material):
@@ -54,6 +71,8 @@ for i,n in enumerate(d['nodes']):
         sampler=len(anim['samplers']);anim['samplers'].append({'input':times,'output':a,'interpolation':'STEP' if path=='scale' else 'LINEAR'})
         anim['channels'].append({'sampler':sampler,'target':{'node':i,'path':path}})
 g['animations']=[anim];g['buffers']=[{'byteLength':len(blob)}]
+if not g['images']:
+    g.pop('images');g.pop('textures');g.pop('samplers')
 j=json.dumps(g,separators=(',',':')).encode();j+=b' '*((-len(j))%4);blob+=b'\0'*((-len(blob))%4)
 out=root/'public/models/biology.glb';out.write_bytes(struct.pack('<III',0x46546c67,2,28+len(j)+len(blob))+struct.pack('<II',len(j),0x4e4f534a)+j+struct.pack('<II',len(blob),0x004e4942)+blob)
 print(json.dumps({'file':str(out),'megabytes':out.stat().st_size/1e6,'meshes':len(g['meshes']),'animation_channels':len(anim['channels'])}))
