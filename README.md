@@ -25,3 +25,6 @@ Beating Heart by Dreamwasabducted, redistributed by jalmer under CC BY 4.0. Full
 ## Hosting
 
 `.openai/hosting.json` stores the exact Sites project ID. Do not create another site for this project. Build, commit and push the exact source before saving a deployment archive. Include `.openai/hosting.json` and `dist` in the archive. No paid WebAR SDK or application server is required.
+
+## Mathématiques · L2
+Fourth course: triple integrals over a domain between z = a(x²+y²) and z = h − b(x²+y²), with adjustable a, b, h and radial shell. Exact bounds, cylindrical Jacobian, volume and optional integrand r³. Adapted from Béjaïa Mathématiques 3 (A. Youkana, exercise 75, page 61), with renamed axes. Android WebXR retains live controls. iPhone Quick Look exports current geometry as a snapshot; return to the page to change values. Native Unity scene: Assets/EasyUniversity/Math/MathPrototype.unity.
