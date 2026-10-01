@@ -1,0 +1,16 @@
+{
+  "heart": "http://127.0.0.1:5173/models/heart.usdz",
+  "biology": "http://127.0.0.1:5173/models/biology.usdz",
+  "physicsSnapshot": {
+    "bytes": 949135,
+    "header": [
+      80,
+      75,
+      3,
+      4
+    ]
+  },
+  "currentSettingsExported": true,
+  "errors": [],
+  "note": "Routing tested with an iPhone user-agent in Chromium; native Quick Look placement requires an actual iPhone."
+}

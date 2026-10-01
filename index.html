@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#061526"><meta name="description" content="Explorez la mitose, la force de Lorentz et le cycle cardiaque en 3D et en réalité augmentée."><link rel="icon" href="/favicon.svg"><title>Easy University · Laboratoire 3D</title></head>
+<body>
+<main id="app">
+  <div id="ambient"></div><canvas id="scene" aria-label="Modèle pédagogique interactif en trois dimensions"></canvas>
+  <header class="top"><button id="exit" class="round" aria-label="Retour à la leçon">×</button><div class="modes" aria-label="Mode de visualisation"><button id="ar">RA</button><button id="three" class="active" aria-pressed="true">3D</button></div><button id="menu" class="round" aria-label="Choisir un cours">☰</button></header>
+  <section class="heading"><span id="subject">Anatomie et physiologie</span><h1 id="title">Cycle cardiaque</h1><p id="subtitle">Un cœur, quatre étapes, un mouvement continu.</p></section>
+  <p id="status" role="status">Chargement du modèle…</p>
+  <div id="labels" aria-hidden="true"></div>
+  <div class="view-tools"><button id="labels-toggle" class="round" aria-label="Afficher ou masquer les légendes" aria-pressed="true">Aa</button><button id="focus" class="round" aria-label="Recentrer le modèle">⌖</button></div>
+  <section class="controls" aria-label="Contrôles du modèle">
+    <div id="special"></div>
+    <div class="transport"><button id="play">▶ Lire</button><button id="restart" aria-label="Recommencer l’animation">↻</button><span id="phase-caption">Remplissage</span><button id="speed" aria-label="Vitesse de lecture">1×</button></div>
+    <div id="phases" class="phases" aria-label="Phases de l’animation"></div>
+    <input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position dans l’animation">
+    <p id="description"></p><p class="gesture">Glissez pour tourner · Pincez pour zoomer</p>
+  </section>
+  <section id="lesson" class="lesson">
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 3h32v27L20 38 4 30zM11 13l9 4 9-4v13l-9 4-9-4zM20 17v13"/></svg><span>Easy University</span><button id="lesson-menu" aria-label="Choisir un cours">☰</button></div>
+    <nav class="course-tabs" aria-label="Cours"><button data-course="biology">Biologie</button><button data-course="physics">Physique</button><button data-course="heart" class="active">Anatomie</button></nav>
+    <p id="breadcrumb"></p><h2 id="lesson-title"></h2><div class="lesson-tabs"><span>Leçon</span><span>Ressources</span><span>Progression</span></div>
+    <button id="preview" class="preview" aria-label="Ouvrir le modèle 3D"><img id="poster" alt="Aperçu du modèle 3D"><span>▶</span></button>
+    <h3>Résumé de la leçon</h3><p id="summary"></p><aside><h3>À retenir</h3><ul id="takeaways"></ul></aside>
+    <button id="explore" class="primary">◇ &nbsp; Visualiser en 3D / RA &nbsp; ›</button>
+    <p class="credits">Prototype pédagogique · <button id="credits-button">Crédits et limites</button></p>
+  </section>
+  <dialog id="course-dialog"><button class="dialog-close" aria-label="Fermer">×</button><h2>Choisir un cours</h2><button data-course="biology"><b>Biologie cellulaire</b><span>Les sept étapes de la mitose</span></button><button data-course="physics"><b>Force de Lorentz</b><span>Charge, champ et trajectoire en 3D</span></button><button data-course="heart"><b>Anatomie et physiologie</b><span>Le cycle cardiaque animé</span></button></dialog>
+  <dialog id="credits-dialog"><button class="dialog-close" aria-label="Fermer">×</button><h2>Crédits et limites</h2><p>Modèles de mitose et animations exportés du prototype Unity Easy University. Trajectoire de Lorentz calculée avec les mêmes équations SI.</p><p>Cœur « Beating Heart » de <a href="https://skfb.ly/owVVo" target="_blank" rel="noopener">Dreamwasabducted</a>, version redistribuée par <a href="https://sketchfab.com/3d-models/beating-heart-d9845afb1ee64ad094adc96320c67d98" target="_blank" rel="noopener">jalmer</a>, sous <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Adaptations : textures réduites, éclairage, légendes, décalage de phase et flux schématique. Aucun soutien des auteurs n’est impliqué.</p><p>Les flux et proportions temporelles sont illustratifs. Ce prototype n’est pas un simulateur physiologique validé. Le bleu représente une convention d’oxygénation, pas la couleur réelle du sang.</p><p>Sur iPhone, la RA s’ouvre dans Quick Look : les contrôles de cours restent sur cette page. Sur Android compatible, WebXR conserve les contrôles. Les appareils sans RA peuvent utiliser la 3D.</p></dialog>
+  <a id="quick-look" rel="ar" hidden><img alt="Ouvrir en réalité augmentée"></a>
+</main><script type="module" src="/src/main.js"></script>
+</body></html>

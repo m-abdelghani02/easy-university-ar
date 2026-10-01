@@ -1,0 +1,111 @@
+import './style.css';
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {USDZExporter} from 'three/addons/exporters/USDZExporter.js';
+import {courses} from './courses.js';
+import {PhysicsModel} from './physics.js';
+const $=id=>document.getElementById(id),app=$('app');
+let renderer,scene,camera,controls,content,mixer,action,physics,model,current='heart',progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=true,loading=false,loadId=0;
+let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
+let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
+const cache=new Map();
+const data=()=>courses[current];
+const isiOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function status(message,seconds=0){$('status').textContent=message;toastUntil=seconds?performance.now()+seconds*1000:0;}
+function updateSize(){if(!renderer)return;const area=app.getBoundingClientRect(),panel=$('controls')||document.querySelector('.controls');let h=area.height,w=area.width;const canvas=$('scene');if(!arSession){const bottom=document.querySelector('.controls').offsetHeight+25,top=164;document.querySelector('.view-tools').style.bottom=(bottom+12)+'px';h=Math.max(160,area.height-top-bottom);canvas.style.top=top+'px';canvas.style.height=h+'px';}else{canvas.style.top='0px';canvas.style.height='100%';}renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function init(){
+ try{renderer=new THREE.WebGLRenderer({canvas:$('scene'),antialias:true,alpha:true,powerPreference:'high-performance'});}catch(e){status('La 3D n’est pas disponible dans ce navigateur. Essayez Safari ou Chrome.');$('explore').disabled=true;return;}
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.xr.enabled=true;
+ scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(36,1,.01,100);camera.position.set(0,1,9);controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.enablePan=false;controls.minDistance=3;controls.maxDistance=25;controls.autoRotate=false;
+ const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;pmrem.dispose();scene.add(new THREE.HemisphereLight(0xbadfff,0x253647,2));const key=new THREE.DirectionalLight(0xffe0cf,3);key.position.set(-3,5,4);scene.add(key);const rim=new THREE.DirectionalLight(0x6cbfff,4);rim.position.set(3,1,-3);scene.add(rim);
+ content=new THREE.Group();scene.add(content);
+ const geo=new THREE.BufferGeometry(),points=[];for(let i=0;i<90;i++)points.push((Math.random()-.5)*16,(Math.random()-.5)*13,-4-Math.random()*8);geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));stars=new THREE.Points(geo,new THREE.PointsMaterial({color:0x64b5d9,size:.035,transparent:true,opacity:.35,depthWrite:false}));scene.add(stars);
+ reticle=new THREE.Mesh(new THREE.RingGeometry(.075,.09,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x83e3ff,side:THREE.DoubleSide}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+ window.addEventListener('resize',updateSize);new ResizeObserver(updateSize).observe(document.querySelector('.controls'));
+ renderer.setAnimationLoop(tick);loadCourse('heart');
+}
+function normalise(root,height=3.65){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),centre=box.getCenter(new THREE.Vector3());const wrapper=new THREE.Group();wrapper.add(root);root.position.sub(centre);wrapper.scale.setScalar(height/Math.max(size.y,.001));return wrapper;}
+function find(prefix){let found;model?.traverse(n=>{if(n.name.startsWith(prefix))found=n;});return found;}
+function prepareHeart(){
+ for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
+ flowDots=[];const sphere=new THREE.SphereGeometry(.025,10,8);for(let i=0;i<24;i++){const dot=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:i<12?0x50cfff:0xff6258}));dot.visible=false;scene.add(dot);flowDots.push(dot);}
+}
+function clearCourse(){if(content){content.clear();content.rotation.set(0,0,0);content.position.set(0,0,0);content.scale.setScalar(1);}for(const dot of flowDots)scene.remove(dot);flowDots=[];heartLandmarks={};physics=null;mixer=null;model=null;action=null;}
+async function loadCourse(key){
+ if(arSession)await arSession.end();const id=++loadId;loading=true;loadError=false;current=key;progress=0;playing=false;flow=false;external=false;lastPhase=-1;clearCourse();refreshUI();status('Chargement du modèle…');$('explore').disabled=true;
+ readyPromise=(async()=>{try{
+  if(key==='physics'){physics=new PhysicsModel();model=physics.root;content.add(model);}else{
+   let gltf=cache.get(key);if(!gltf){gltf=await new GLTFLoader().loadAsync('/models/'+data().asset+'.glb');cache.set(key,gltf);}if(id!==loadId)return;
+   model=gltf.scene;mixer=new THREE.AnimationMixer(model);if(gltf.animations.length){action=mixer.clipAction(gltf.animations[0]);action.play();}
+   if(key==='biology'){
+    // Fit the union of all seven phases, including separated daughter cells.
+    const union=new THREE.Box3();for(let i=0;i<=7;i++){mixer.setTime(Math.min(20.999,i*3));model.updateMatrixWorld(true);union.union(new THREE.Box3().setFromObject(model));}mixer.setTime(0);const mount=new THREE.Group();mount.add(model);model.position.sub(union.getCenter(new THREE.Vector3()));mount.scale.setScalar(4/Math.max(union.getSize(new THREE.Vector3()).y,.01));content.add(mount);content.rotation.y=-.15;
+   }else{mixer.setTime(.5);content.add(normalise(model));prepareHeart();content.rotation.y=0;}
+   model.traverse(obj=>{if(obj.isMesh){obj.frustumCulled=false;if(key==='biology'&&obj.material){const m=obj.material;const name=m.name.toLowerCase();const colors={chromatin:0x9345ed,spindle:0x26b9ed,aster:0xffbf45,centrosome:0xffbf45,mitochondria:0xed704a,golgi:0xe0a341,endoplasmicreticulum:0x43b59b,lysosome:0xde5f8a,peroxisome:0x74be51,ribosome:0x85bebe};if(colors[name])m.color.setHex(colors[name]);m.roughness=.4;m.metalness=.12;if(['membrane','cytoplasm','nuclearenvelope'].includes(name)){m.color.setHex(name==='nuclearenvelope'?0x735eb8:0x2483ba);m.transparent=true;m.opacity=name==='cytoplasm'?.025:name==='membrane'?.08:.08;m.depthWrite=false;obj.renderOrder=10;}m.envMapIntensity=.4;}if(key==='heart'&&obj.material){obj.material.side=THREE.DoubleSide;obj.material.roughness=Math.max(.28,obj.material.roughness||.4);}}});
+  }
+  if(id!==loadId)return;loading=false;$('explore').disabled=false;updateModel();focus();status('');refreshUI();updateSize();if(key==='physics'&&isiOS())preparePhysicsAR();
+ }catch(error){if(id!==loadId)return;loading=false;loadError=true;status('Le modèle n’a pas pu se charger. Rechargez la page.');console.error(error);}})();return readyPromise;
+}
+function phaseIndex(){if(current==='biology')return Math.min(6,Math.floor(progress*7));if(current==='heart')return progress<.5?0:progress<.6?1:progress<.9?2:3;return physics?.angle<.01?0:physics?.angle>89.99?1:2;}
+function focus(){if(arSession)return;controls.reset();const distance=current==='physics'?Math.max(7,new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).length()*1.25):current==='biology'?6:8.1;camera.position.set(current==='physics'?distance*.45:0,current==='physics'?distance*.18:.2,distance);controls.target.set(0,0,0);controls.minDistance=distance*.35;controls.maxDistance=distance*3;controls.update();}
+function bonePosition(name){const o=heartLandmarks[name];return o?o.getWorldPosition(new THREE.Vector3()):null;}
+function updateModel(){
+ if(loading||!model)return;
+ if(current==='physics')physics.setProgress(progress);
+ else if(mixer){mixer.setTime(current==='biology'?Math.min(20.999999,progress*21):((progress+.5)%1)*data().duration);model.updateMatrixWorld(true);}
+ if(current==='heart'){
+  const phase=phaseIndex();flowDots.forEach((dot,i)=>{dot.visible=flow&&!external&&(phase===0||phase===2);if(!dot.visible)return;const right=i<12;let a=phase===0?bonePosition(right?'right_atrium_jnt':'left_atrium_jnt'):bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let b=bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let c=bonePosition(right?'left_pulmonary_valve_jnt':'aortic_valve_01_jnt');if(phase===0)c=b?.clone().add(new THREE.Vector3(0,-.55,0));else b=a?.clone().add(new THREE.Vector3(0,-.5,0));if(!a||!b||!c){dot.visible=false;return;}const t=((phase===0?progress*2:(progress-.6)/.3)*2+(i%12)/12)%1;dot.position.copy(t<.5?a.lerp(b,t*2):b.lerp(c,(t-.5)*2));});
+ }
+ const phase=phaseIndex();$('phase-caption').textContent=data().phases[phase]+(current==='biology'?` · ${phase+1}/7`:'');$('description').textContent=data().descriptions[phase];$('timeline').value=progress;
+ if(phase!==lastPhase){document.querySelectorAll('.phase').forEach((b,i)=>{b.classList.toggle('active',i===phase);b.setAttribute('aria-pressed',String(i===phase));});if(playing)$('phases').children[phase]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});lastPhase=phase;}
+ updateLabels();
+}
+function refreshUI(){const c=data();$('subject').textContent=c.subject;$('title').textContent=c.title;$('subtitle').textContent=c.subtitle;$('breadcrumb').textContent=c.subject+' › '+c.title;$('lesson-title').textContent=c.title;$('summary').textContent=c.summary;$('takeaways').innerHTML=c.takeaways.map(t=>`<li>${t}</li>`).join('');$('poster').src='/posters/'+current+'.jpg';document.querySelectorAll('[data-course]').forEach(b=>b.classList.toggle('active',b.dataset.course===current));$('phases').innerHTML=c.phases.map((name,i)=>`<button class="phase" data-phase="${i}" aria-pressed="${i===0}"><span class="phase-icon">${c.icons[i]}</span><span>${name}</span></button>`).join('');
+ $('special').innerHTML=current==='heart'?`<div class="segmented"><button id="cutaway" class="active">Coupe</button><button id="exterior">Face externe</button><button id="flow">Flux schématique</button></div><div class="row"><label for="rate">Rythme</label><input id="rate" type="range" min="40" max="140" value="${heartRate}"><output id="rate-value">${heartRate} bpm</output></div>`:current==='physics'?`<div class="metrics"><div><small>Rayon</small><strong id="radius"></strong></div><div><small>Pas de l’hélice</small><strong id="pitch"></strong></div><div><small>Force</small><strong id="force-value"></strong></div></div><div class="row"><label for="field">Champ B</label><input id="field" type="range" min="0" max="2" step=".01" value="1"><output id="field-value">1.00 T</output></div><div class="row"><label for="velocity">Vitesse v</label><input id="velocity" type="range" min="1" max="6" step=".01" value="3"><output id="velocity-value">3.00 × 10⁵ m/s</output></div><div class="row"><label for="angle">Angle θ</label><input id="angle" type="range" min="0" max="90" step="1" value="75"><output id="angle-value">75°</output></div><div class="segmented"><button id="charge">q = +e</button><button id="refit">Recentrer</button></div>`:'';
+ $('labels').innerHTML='';const names=current==='heart'?['Oreillette droite','Ventricule gauche','Valves cardiaques']:current==='biology'?['Chromosomes / chromatine','Fuseau mitotique','Membrane plasmique']:['B · champ magnétique','v · vitesse','F · force'];names.forEach(text=>{const el=document.createElement('span');el.className='label';el.textContent=text;$('labels').append(el);});
+ $('play').textContent=playing?'Ⅱ Pause':'▶ Lire';$('speed').textContent=playSpeed+'×';if(current==='physics'&&physics)updateMetrics();lastPhase=-1;
+}
+function updateMetrics(){const p=physics.params;$('radius').textContent=Number.isFinite(p.r)?(p.r*1000).toFixed(2)+' mm':'∞';$('pitch').textContent=Number.isFinite(p.pitch)?(p.pitch*1000).toFixed(2)+' mm':'—';$('force-value').textContent=(p.force*1e15).toFixed(1)+' fN';$('field-value').textContent=physics.B.toFixed(2)+' T';$('velocity-value').textContent=physics.v.toFixed(2)+' × 10⁵ m/s';$('angle-value').textContent=physics.angle+'°';}
+function updateLabels(){if(!camera||!content||!model||loading){$('labels').hidden=true;return;}$('labels').hidden=!labelsVisible||!!arSession||external||loading;const rect=$('scene').getBoundingClientRect(),parent=app.getBoundingClientRect();const anchors=current==='heart'?[bonePosition('right_atrium_jnt'),model.localToWorld(new THREE.Vector3(.028,.035,.006)),bonePosition('left_mitral_valve_jnt')]:current==='physics'?[new THREE.Vector3(-1,1.5,0),physics?.particle.position.clone(),physics?.force.position.clone()]:[new THREE.Vector3(.2,.5,0),new THREE.Vector3(-1,-.35,0),new THREE.Vector3(1.2,.7,0)];Array.from($('labels').children).forEach((el,i)=>{if(!anchors[i]){el.hidden=true;return;}const p=anchors[i].clone().project(camera);el.hidden=p.z>1||p.z<-1;el.style.left=Math.min(parent.width-132,Math.max(12,(p.x*.5+.5)*rect.width+20))+'px';el.style.top=Math.min(rect.bottom-parent.top-25,Math.max(rect.top-parent.top,(-p.y*.5+.5)*rect.height+rect.top-parent.top+(i-1)*22))+'px';});}
+function tick(time,frame){let dt=lastTime?Math.min(.08,(time-lastTime)/1000):0;lastTime=time;if(playing&&!loading&&$('lesson').hidden){const duration=current==='heart'?60/heartRate:current==='biology'?21:5;progress+=dt/duration*playSpeed;if(progress>=1){if(current==='biology'){progress=1;playing=false;$('play').textContent='↻ Rejouer';}else progress%=1;}updateModel();}
+ if(toastUntil&&time>toastUntil){status('');toastUntil=0;}if(!arSession){controls?.update();if(stars){stars.rotation.y=Math.sin(time*.00006)*.2;stars.rotation.z=Math.sin(time*.00004)*.04;}updateLabels();}
+ else if(frame){if(!hitRequested){hitRequested=true;arSession.requestReferenceSpace('viewer').then(space=>arSession.requestHitTestSource({space})).then(source=>hitSource=source).catch(()=>status('Détection de surface indisponible. Retournez en 3D.'));}if(hitSource){const hits=frame.getHitTestResults(hitSource);reticle.visible=hits.length>0&&!placed;if(hits.length){reticle.matrix.fromArray(hits[0].getPose(renderer.xr.getReferenceSpace()).transform.matrix);}}}
+ if(renderer&&($('lesson').hidden||arSession))renderer.render(scene,camera);
+}
+function openViewer(){if(loadError)return;$('lesson').hidden=true;progress=0;playing=false;$('play').textContent='▶ Lire';updateModel();updateSize();}
+async function enterAR(){if(loading||!model){status('Attendez le chargement du modèle.',4);return;}if(isiOS()){await quickLook();return;}if(!window.isSecureContext){status('La RA nécessite une adresse HTTPS.',6);return;}let supported=false;try{supported=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar');}catch{}if(!supported){status('RA indisponible ici. Ouvrez ce lien dans Chrome sur un Android compatible, ou Safari sur iPhone.',8);return;}
+ try{arSession=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay','local-floor'],domOverlay:{root:app}});hitRequested=false;hitSource=null;placed=false;content.visible=false;controls.enabled=false;stars.visible=false;document.body.classList.add('ar-active');renderer.xr.setReferenceSpaceType('local');arSession.addEventListener('select',()=>{if(reticle.visible){content.position.setFromMatrixPosition(reticle.matrix);content.position.y+=.12;content.scale.setScalar(arScale);content.rotation.set(0,0,0);content.visible=true;placed=true;reticle.visible=false;status('Modèle placé. Utilisez les contrôles pour explorer.',5);}});arSession.addEventListener('end',()=>{hitSource?.cancel();hitSource=null;arSession=null;hitRequested=false;reticle.visible=false;content.position.set(0,0,0);content.scale.setScalar(1);content.visible=true;controls.enabled=true;stars.visible=true;document.body.classList.remove('ar-active');updateSize();focus();status('');});await renderer.xr.setSession(arSession);updateSize();status('Déplacez le téléphone pour trouver une surface, puis touchez le cercle.');}
+ catch(e){arSession?.end();arSession=null;document.body.classList.remove('ar-active');status('La RA n’a pas démarré. Vérifiez l’accès à la caméra puis réessayez.',8);console.warn('AR session failed',e);}
+}
+async function preparePhysicsAR(){
+ const version=++physicsARVersion;physicsARReady=false;$('ar').disabled=true;
+ try{const clone=physics.root.clone(true);clone.scale.setScalar(.035);clone.position.y=.13;const buffer=await new USDZExporter().parseAsync(clone,{quickLookCompatible:true});if(version!==physicsARVersion||current!=='physics')return;if(blobURL)URL.revokeObjectURL(blobURL);blobURL=URL.createObjectURL(new Blob([buffer],{type:'model/vnd.usdz+zip'}));physicsARReady=true;}catch(e){console.warn('USDZ export failed',e);}finally{if(version===physicsARVersion)$('ar').disabled=false;}
+}
+async function quickLook(){
+ let url='/models/'+current+'.usdz';if(current==='physics'){if(!physicsARReady){status('Préparation du modèle RA. Touchez RA à nouveau dans un instant.',5);preparePhysicsAR();return;}url=blobURL;}
+ $('quick-look').href=url;$('quick-look').click();status('La RA s’ouvre dans Quick Look. Revenez ici pour les contrôles de cours.',7);
+}
+document.addEventListener('click',async e=>{const button=e.target.closest('button');if(!button)return;const id=button.id;
+ if(button.dataset.course){$('course-dialog').close();if(button.dataset.course!==current)await loadCourse(button.dataset.course);return;}
+ if(button.dataset.phase!==undefined){const i=+button.dataset.phase;playing=false;$('play').textContent='▶ Lire';if(current==='physics'){physics.angle=[0,90,75][i];$('angle').value=physics.angle;physics.rebuild();updateMetrics();focus();progress=0;if(isiOS())preparePhysicsAR();}else progress=data().bookmarks[i];updateModel();return;}
+ if(button.classList.contains('dialog-close')){button.closest('dialog').close();return;}
+ if(id==='menu'||id==='lesson-menu')$('course-dialog').showModal();
+ if(id==='credits-button')$('credits-dialog').showModal();
+ if(id==='explore'||id==='preview')openViewer();
+ if(id==='exit'){if(arSession)await arSession.end();playing=false;$('lesson').hidden=false;}
+ if(id==='play'&&!loading){if(progress>=1)progress=0;playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Lire';}
+ if(id==='restart'){progress=0;playing=false;$('play').textContent='▶ Lire';updateModel();}
+ if(id==='speed'){playSpeed=playSpeed===1?.5:playSpeed===.5?.25:1;$('speed').textContent=playSpeed+'×';}
+ if(id==='focus'||id==='refit')focus();
+ if(id==='ar')enterAR();if(id==='three'&&arSession)await arSession.end();
+ if(id==='labels-toggle'){labelsVisible=!labelsVisible;button.setAttribute('aria-pressed',String(labelsVisible));updateLabels();}
+ if(id==='cutaway'||id==='exterior'){external=id==='exterior';content.rotation.y=external?Math.PI:0;$('cutaway').classList.toggle('active',!external);$('exterior').classList.toggle('active',external);updateModel();}
+ if(id==='flow'){flow=!flow;button.classList.toggle('active',flow);updateModel();}
+ if(id==='charge'){physics.sign*=-1;button.textContent=physics.sign>0?'q = +e':'q = −e';physics.rebuild();updateMetrics();updateModel();if(isiOS())preparePhysicsAR();}
+});
+document.addEventListener('input',e=>{if(e.target.id==='timeline'){progress=+e.target.value;playing=false;$('play').textContent='▶ Lire';updateModel();}if(e.target.id==='rate'){heartRate=+e.target.value;$('rate-value').textContent=heartRate+' bpm';}if(['field','velocity','angle'].includes(e.target.id)&&physics){physics.B=+$('field').value;physics.v=+$('velocity').value;physics.angle=+$('angle').value;physics.rebuild();updateMetrics();updateModel();if(isiOS())preparePhysicsAR();}});
+app.addEventListener('beforexrselect',e=>{if(e.target.closest('button,input,.controls'))e.preventDefault();});
+window.easyUniversity={debug:()=>({box:new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).toArray(),rotation:content.rotation.toArray(),visibleMeshes:(()=>{let list=[];model?.traverseVisible(o=>{if(o.isMesh)list.push({name:o.name,color:o.material?.color?.getHexString(),scale:o.getWorldScale(new THREE.Vector3()).toArray()});});return list;})()}),get state(){return {course:current,progress,playing,loading,phase:phaseIndex(),ar:!!arSession,cameraDistance:camera.position.distanceTo(controls.target),physics:physics?{B:physics.B,v:physics.v,angle:physics.angle,sign:physics.sign,...physics.params}:null};},ready:()=>readyPromise};
+init();

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {chromium} from '@playwright/test';
+import fs from 'node:fs';
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-webgl','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+let errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+await page.addInitScript(()=>{Object.defineProperty(navigator,'xr',{value:undefined,configurable:true});});await page.goto('http://127.0.0.1:5173');await page.waitForFunction(()=>window.easyUniversity&&!window.easyUniversity.state.loading,{timeout:60000});
+await page.locator('#explore').click();await page.waitForTimeout(150);await page.screenshot({path:'tools/heart-web.png'});await page.locator('#scene').screenshot({path:'public/posters/heart.jpg'});
+await page.locator('#play').click();await page.waitForTimeout(350);const beat=await page.evaluate(()=>window.easyUniversity.state);await page.locator('#play').click();
+await page.locator('#exit').click();await page.locator('[data-course="biology"]').first().click();await page.waitForFunction(()=>!window.easyUniversity.state.loading,{timeout:60000});await page.locator('#explore').click();
+const start=await page.evaluate(()=>window.easyUniversity.state);await page.locator('[data-phase="3"]').click();await page.waitForTimeout(150);console.log('biology-debug',JSON.stringify(await page.evaluate(()=>window.easyUniversity.debug())));await page.screenshot({path:'tools/biology-web.png'});await page.locator('#scene').screenshot({path:'public/posters/biology.jpg'});
+await page.locator('[data-phase="6"]').click();await page.locator('#timeline').fill('1');await page.screenshot({path:'tools/biology-end-web.png'});
+await page.locator('#restart').click();await page.locator('#ar').click();await page.waitForTimeout(200);await page.waitForFunction(()=>document.getElementById('status').textContent.includes('indisponible'));const unsupported=await page.locator('#status').innerText();
+await page.locator('#exit').click();await page.locator('[data-course="physics"]').first().click();await page.waitForFunction(()=>!window.easyUniversity.state.loading);await page.locator('#explore').click();await page.waitForTimeout(150);await page.screenshot({path:'tools/physics-web.png'});await page.locator('#scene').screenshot({path:'public/posters/physics.jpg'});
+const cameraBefore=await page.evaluate(()=>window.easyUniversity.state.cameraDistance);const before=await page.evaluate(()=>window.easyUniversity.state.physics);await page.locator('#field').fill('2');const stronger=await page.evaluate(()=>window.easyUniversity.state.physics);const cameraAfter=await page.evaluate(()=>window.easyUniversity.state.cameraDistance);await page.locator('#velocity').fill('6');const faster=await page.evaluate(()=>window.easyUniversity.state.physics);
+await page.locator('#charge').click();const negative=await page.evaluate(()=>window.easyUniversity.state.physics);await page.locator('#exit').click();const exited=await page.locator('#lesson').isVisible();
+console.log(JSON.stringify({beat,start,before,stronger,faster,negative,exited,unsupported,errors},null,2));
+assert.equal(start.phase,0);assert.equal(start.progress,0);assert.ok(beat.progress>0);assert.equal(exited,true);assert.ok(unsupported.includes('indisponible'));assert.ok(Math.abs(stronger.r*2-before.r)<1e-12);assert.ok(Math.abs(stronger.turns-before.turns*2)<1e-12);assert.ok(Math.abs(faster.r-stronger.r*2)<1e-12);assert.ok(Math.abs(cameraBefore-cameraAfter)<1e-6);assert.equal(negative.sign,-1);assert.deepEqual(errors,[]);await browser.close();
