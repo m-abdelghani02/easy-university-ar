@@ -1,0 +1,41 @@
+{
+  "url": "https://easy-university-ar-lab.josh-j-5577.chatgpt.site/",
+  "status": 200,
+  "state": {
+    "course": "heart",
+    "progress": 0,
+    "playing": false,
+    "loading": false,
+    "phase": 0,
+    "ar": false,
+    "cameraDistance": 8.10246875958189,
+    "physics": null
+  },
+  "assets": [
+    {
+      "file": "heart.glb",
+      "status": 200,
+      "type": "application/octet-stream",
+      "bytes": 1716276
+    },
+    {
+      "file": "heart.usdz",
+      "status": 200,
+      "type": "application/octet-stream",
+      "bytes": 2903931
+    },
+    {
+      "file": "biology.glb",
+      "status": 200,
+      "type": "application/octet-stream",
+      "bytes": 16526896
+    },
+    {
+      "file": "biology.usdz",
+      "status": 200,
+      "type": "application/octet-stream",
+      "bytes": 8753691
+    }
+  ],
+  "errors": []
+}
