@@ -1,6 +1,6 @@
 {
-  "heart": "http://127.0.0.1:5173/models/heart.usdz",
-  "biology": "http://127.0.0.1:5173/models/biology.usdz",
+  "heart": "blob:http://127.0.0.1:5173/3bc1f6f3-dd7b-46ac-8d2b-9033473209fb",
+  "biology": "blob:http://127.0.0.1:5173/5aa40929-c753-4ef7-bf9b-615eea603ed9",
   "physicsSnapshot": {
     "bytes": 949135,
     "header": [

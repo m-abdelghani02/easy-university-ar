@@ -2,10 +2,10 @@ biology-debug {"box":[2.6269181397804244,2.1137286350041995,2.2779003347911866],
 {
   "beat": {
     "course": "heart",
-    "progress": 0.576,
+    "progress": 0.3081600000000002,
     "playing": true,
     "loading": false,
-    "phase": 1,
+    "phase": 0,
     "ar": false,
     "cameraDistance": 8.10246875958189,
     "physics": null

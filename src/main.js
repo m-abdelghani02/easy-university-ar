@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {USDZExporter} from 'three/addons/exporters/USDZExporter.js';
 import {courses} from './courses.js';
 import {PhysicsModel} from './physics.js';
@@ -11,6 +12,7 @@ let renderer,scene,camera,controls,content,mixer,action,physics,model,current='h
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
 let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
+const iosAssets=new Map();
 const data=()=>courses[current];
 const isiOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function status(message,seconds=0){$('status').textContent=message;toastUntil=seconds?performance.now()+seconds*1000:0;}
@@ -38,14 +40,14 @@ async function loadCourse(key){
  readyPromise=(async()=>{try{
   if(key==='physics'){physics=new PhysicsModel();model=physics.root;content.add(model);}else{
    let gltf=cache.get(key);if(!gltf){gltf=await new GLTFLoader().loadAsync('/models/'+data().asset+'.glb');cache.set(key,gltf);}if(id!==loadId)return;
-   model=gltf.scene;mixer=new THREE.AnimationMixer(model);if(gltf.animations.length){action=mixer.clipAction(gltf.animations[0]);action.play();}
+   model=cloneSkeleton(gltf.scene);mixer=new THREE.AnimationMixer(model);if(gltf.animations.length){action=mixer.clipAction(gltf.animations[0]);action.play();}
    if(key==='biology'){
     // Fit the union of all seven phases, including separated daughter cells.
     const union=new THREE.Box3();for(let i=0;i<=7;i++){mixer.setTime(Math.min(20.999,i*3));model.updateMatrixWorld(true);union.union(new THREE.Box3().setFromObject(model));}mixer.setTime(0);const mount=new THREE.Group();mount.add(model);model.position.sub(union.getCenter(new THREE.Vector3()));mount.scale.setScalar(4/Math.max(union.getSize(new THREE.Vector3()).y,.01));content.add(mount);content.rotation.y=-.15;
    }else{mixer.setTime(.5);content.add(normalise(model));prepareHeart();content.rotation.y=0;}
    model.traverse(obj=>{if(obj.isMesh){obj.frustumCulled=false;if(key==='biology'&&obj.material){const m=obj.material;const name=m.name.toLowerCase();const colors={chromatin:0x9345ed,spindle:0x26b9ed,aster:0xffbf45,centrosome:0xffbf45,mitochondria:0xed704a,golgi:0xe0a341,endoplasmicreticulum:0x43b59b,lysosome:0xde5f8a,peroxisome:0x74be51,ribosome:0x85bebe};if(colors[name])m.color.setHex(colors[name]);m.roughness=.4;m.metalness=.12;if(['membrane','cytoplasm','nuclearenvelope'].includes(name)){m.color.setHex(name==='nuclearenvelope'?0x735eb8:0x2483ba);m.transparent=true;m.opacity=name==='cytoplasm'?.025:name==='membrane'?.08:.08;m.depthWrite=false;obj.renderOrder=10;}m.envMapIntensity=.4;}if(key==='heart'&&obj.material){obj.material.side=THREE.DoubleSide;obj.material.roughness=Math.max(.28,obj.material.roughness||.4);}}});
   }
-  if(id!==loadId)return;loading=false;$('explore').disabled=false;updateModel();focus();status('');refreshUI();updateSize();if(key==='physics'&&isiOS())preparePhysicsAR();
+  if(id!==loadId)return;loading=false;$('explore').disabled=false;updateModel();focus();status('');refreshUI();updateSize();$('ar').disabled=false;if(isiOS()){if(key==='physics')preparePhysicsAR();else prepareIOSAsset(key);}
  }catch(error){if(id!==loadId)return;loading=false;loadError=true;status('Le modèle n’a pas pu se charger. Rechargez la page.');console.error(error);}})();return readyPromise;
 }
 function phaseIndex(){if(current==='biology')return Math.min(6,Math.floor(progress*7));if(current==='heart')return progress<.5?0:progress<.6?1:progress<.9?2:3;return physics?.angle<.01?0:physics?.angle>89.99?1:2;}
@@ -54,7 +56,7 @@ function bonePosition(name){const o=heartLandmarks[name];return o?o.getWorldPosi
 function updateModel(){
  if(loading||!model)return;
  if(current==='physics')physics.setProgress(progress);
- else if(mixer){mixer.setTime(current==='biology'?Math.min(20.999999,progress*21):((progress+.5)%1)*data().duration);model.updateMatrixWorld(true);}
+ else if(mixer){mixer.setTime(current==='biology'?Math.min(20.999999,progress*21):((progress+.5)%1)*data().duration);model.traverse(o=>{o.visible=o.scale.lengthSq()>1e-10;});model.updateMatrixWorld(true);}
  if(current==='heart'){
   const phase=phaseIndex();flowDots.forEach((dot,i)=>{dot.visible=flow&&!external&&(phase===0||phase===2);if(!dot.visible)return;const right=i<12;let a=phase===0?bonePosition(right?'right_atrium_jnt':'left_atrium_jnt'):bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let b=bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let c=bonePosition(right?'left_pulmonary_valve_jnt':'aortic_valve_01_jnt');if(phase===0)c=b?.clone().add(new THREE.Vector3(0,-.55,0));else b=a?.clone().add(new THREE.Vector3(0,-.5,0));if(!a||!b||!c){dot.visible=false;return;}const t=((phase===0?progress*2:(progress-.6)/.3)*2+(i%12)/12)%1;dot.position.copy(t<.5?a.lerp(b,t*2):b.lerp(c,(t-.5)*2));});
  }
@@ -83,8 +85,15 @@ async function preparePhysicsAR(){
  const version=++physicsARVersion;physicsARReady=false;$('ar').disabled=true;
  try{const clone=physics.root.clone(true);clone.scale.setScalar(.035);clone.position.y=.13;const buffer=await new USDZExporter().parseAsync(clone,{quickLookCompatible:true});if(version!==physicsARVersion||current!=='physics')return;if(blobURL)URL.revokeObjectURL(blobURL);blobURL=URL.createObjectURL(new Blob([buffer],{type:'model/vnd.usdz+zip'}));physicsARReady=true;}catch(e){console.warn('USDZ export failed',e);}finally{if(version===physicsARVersion)$('ar').disabled=false;}
 }
+async function prepareIOSAsset(key){
+ if(iosAssets.has(key)){if(current===key)$('ar').disabled=false;return;}
+ if(current===key)$('ar').disabled=true;
+ try{const response=await fetch('/models/'+key+'.usdz');if(!response.ok)throw new Error('AR asset unavailable');const bytes=await response.arrayBuffer();const file=new File([bytes],key+'.usdz',{type:'model/vnd.usdz+zip'});iosAssets.set(key,URL.createObjectURL(file));}
+ catch(e){if(current===key)status('Le modèle RA n’a pas pu se charger. Réessayez ou continuez en 3D.',6);}
+ finally{if(current===key)$('ar').disabled=false;}
+}
 async function quickLook(){
- let url='/models/'+current+'.usdz';if(current==='physics'){if(!physicsARReady){status('Préparation du modèle RA. Touchez RA à nouveau dans un instant.',5);preparePhysicsAR();return;}url=blobURL;}
+ let url=iosAssets.get(current);if(current==='physics'){if(!physicsARReady){status('Préparation du modèle RA. Touchez RA à nouveau dans un instant.',5);preparePhysicsAR();return;}url=blobURL;}else if(!url){status('Préparation du modèle RA. Touchez RA à nouveau dans un instant.',5);prepareIOSAsset(current);return;}
  $('quick-look').href=url;$('quick-look').click();status('La RA s’ouvre dans Quick Look. Revenez ici pour les contrôles de cours.',7);
 }
 document.addEventListener('click',async e=>{const button=e.target.closest('button');if(!button)return;const id=button.id;

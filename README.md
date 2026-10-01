@@ -15,7 +15,7 @@ Public browser adaptation of the existing Unity courses. The working directory i
 ## AR
 
 - Android Chrome: WebXR immersive-ar, real camera passthrough, hit-test surface placement and DOM overlay course controls. Requires HTTPS, supported device and Google Play Services for AR. Unsupported browsers retain 3D and show an explanation.
-- iPhone/iPad Safari: native AR Quick Look using supplied animated USDZ heart and biology assets. Physics exports the current model as USDZ. Quick Look cannot host the webpage controls: return to the page to change course variables or phases.
+- iPhone/iPad Safari: native AR Quick Look using supplied animated USDZ heart and biology assets. The files are prefetched and handed off with the correct USDZ MIME type even when a static host serves generic content types. Physics exports the current model as USDZ. Quick Look cannot host the webpage controls: return to the page to change course variables or phases.
 - A desktop browser test is not a physical AR tracking test. Verify camera permissions, stable placement, model scale, animation and returning to the webpage on actual Android/iPhone hardware.
 
 ## Asset credit
