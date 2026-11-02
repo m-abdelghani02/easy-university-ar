@@ -83,3 +83,6 @@
 
 /* A compact, always-visible view-size control beside the 3D/AR switch. */
 #app .top #expand-view{width:44px;min-width:44px;height:44px;padding:0;border-radius:14px}#app .viewer-title h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .viewer-brand{white-space:nowrap}.ar-active #app .top #expand-view{display:none}@media(max-width:360px){#app .top{gap:6px}#app .viewer-title h2{font-size:13px}#app .viewer-brand span{font-size:9px}}
+
+/* Heart rate stays accessible without opening the settings sheet. */
+#app .heart-rate-control{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:3px 4px 0}#app .heart-rate-control[hidden]{display:none}#app .heart-rate-control label,#app .heart-rate-control output{font-size:12px;white-space:nowrap;color:var(--control-text)}#app .heart-rate-control input[type=range]{height:28px;touch-action:pan-y}
