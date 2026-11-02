@@ -63,10 +63,10 @@ function normalise(root,height=3.65){root.updateMatrixWorld(true);const box=new 
 function find(prefix){let found;model?.traverse(n=>{if(n.name.startsWith(prefix))found=n;});return found;}
 function prepareHeart(){
  for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
- flowArrows=[];for(let i=0;i<6;i++){
-  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i<3?0x50d9ff:0xff665e,depthTest:false,depthWrite:false});
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.22,8),material);shaft.position.y=-.06;
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.14,12),material);tip.position.y=.12;
+ flowArrows=[];for(let i=0;i<2;i++){
+  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i===0?0x61d9ff:0xff8f79,depthTest:false,depthWrite:false,toneMapped:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.15,8),material);shaft.position.y=-.04;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.052,.10,12),material);tip.position.y=.085;
   shaft.renderOrder=tip.renderOrder=100;arrow.add(shaft,tip);arrow.visible=false;content.add(arrow);flowArrows.push(arrow);
  }
 }
@@ -97,13 +97,14 @@ function updateModel(){
   const phase=phaseIndex();content.updateMatrixWorld(true);
   flowArrows.forEach((arrow,i)=>{
    arrow.visible=flow&&!external&&(phase===0||phase===2);if(!arrow.visible)return;
-   const right=i<3,local=p=>p?content.worldToLocal(p):null;
+   const right=i===0,local=p=>p?content.worldToLocal(p):null;
    const a=local(bonePosition(phase===0?(right?'right_atrium_jnt':'left_atrium_jnt'):(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt')));
    const b=local(bonePosition(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt'));
    const c=phase===0?b?.clone().add(new THREE.Vector3(0,-.55,0)):local(bonePosition(right?'right_pulmonary_valve_jnt':'aortic_valve_01_jnt'));
    if(!a||!b||!c){arrow.visible=false;return;}
    const middle=phase===0?b:a.clone().add(new THREE.Vector3(0,-.5,0));
-   const t=((phase===0?progress*2:(progress-.6)/.3)*1.5+(i%3)/3)%1;
+   const cycle=phase===0?progress*2:(progress-.6)/.3;
+   const t=.18+.64*(cycle%1);
    const from=t<.5?a:middle,to=t<.5?middle:c,dir=to.clone().sub(from);
    if(dir.lengthSq()<.000001){arrow.visible=false;return;}
    arrow.position.copy(from).lerp(to,t<.5?t*2:(t-.5)*2);
