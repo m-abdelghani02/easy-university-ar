@@ -7,3 +7,5 @@ The viewer has one canvas, one compact playback dock, and a settings sheet. Mobi
 Heart audio is opted in by default. Tapping Play unlocks Web Audio and starts the recorded S1/S2 excerpts alongside the educational animation. The dock provides a mute toggle; the setting persists while changing courses in the current session. There is no attempt to bypass browser autoplay restrictions. Sources remain in the credit dialog and heart parameters.
 
 The previous layered viewer rules were removed from style.css; viewer.css is now the single viewer stylesheet. icons.js contains one coherent stroke-based SVG icon family.
+
+The viewer now shares the website’s exact light surface palette and font families: Schibsted Grotesk Variable for headings and controls, Fira Sans for body copy; #1f3fe0, #ff5f12, #ffffff, #f2f3f7, #0b0f2e. Android WebXR uses the same DOM header, dock, tabs, parameters, playback, sound and fonts above a transparent camera view. iOS AR Quick Look is Apple’s native UI and cannot display the page’s custom controls; return to the course page for those. No physical AR device tracking was validated in desktop visual QA.
