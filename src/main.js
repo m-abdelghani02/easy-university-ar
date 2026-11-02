@@ -16,7 +16,7 @@ const pageParams=new URLSearchParams(location.search);
 const assetUrl=path=>import.meta.env.BASE_URL+path;
 if(pageParams.get('embed')==='1')document.body.classList.add('embedded');
 const initialCourse=Object.hasOwn(courses,pageParams.get('course'))?pageParams.get('course'):'biology';
-let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=!matchMedia('(max-width:760px)').matches,loading=false,loadId=0;
+let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=false,loading=false,loadId=0;
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
 let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
@@ -27,11 +27,12 @@ const isiOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platfor
 function status(message,seconds=0){$('status').textContent=message;toastUntil=seconds?performance.now()+seconds*1000:0;}
 function updateSize(){
  if(!renderer)return;
- const rect=stage.getBoundingClientRect();let w=rect.width;if(!arSession&&rect.width>700)w-=document.querySelector('.controls').offsetWidth+42;
+ const rect=stage.getBoundingClientRect(),w=rect.width;
  if(w<1)return;
- const canvas=$('scene'),top=arSession?0:(w<500?112:152),bottom=arSession?0:rect.width<=700?document.querySelector('.controls').offsetHeight+32:54;
+ const canvas=$('scene'),top=arSession?0:74,bottom=arSession?0:86;
  const h=Math.max(160,rect.height-top-bottom);
- canvas.style.top=top+'px';canvas.style.height=h+'px';canvas.style.width=w+'px';document.querySelector('.view-tools').style.bottom=(rect.width<=700&&!arSession?document.querySelector('.controls').offsetHeight+24:18)+'px';
+ canvas.style.top=top+'px';canvas.style.height=h+'px';canvas.style.width=w+'px';
+ document.querySelector('.view-tools').style.bottom='96px';
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 function init(){
@@ -135,7 +136,7 @@ function updateCoursePage(){
  $('comment-login').href='https://easy-university.com/login?redirect='+encodeURIComponent(new URL(page.url).pathname+new URL(page.url).search);
 }
 function setCourseView(view,scroll=false,updateURL=true){
- const isLab=view==='lab';$('course-overview').hidden=isLab;$('lab-view').hidden=!isLab;
+ const isLab=view==='lab';if(matchMedia('(max-width:760px)').matches){document.body.classList.toggle('viewer-focused',isLab);$('expand-view').setAttribute('aria-pressed',String(isLab));$('expand-view').setAttribute('aria-label',isLab?'Réduire la vue 3D':'Agrandir la vue 3D');}$('course-overview').hidden=isLab;$('lab-view').hidden=!isLab;
  for(const name of ['overview','lab']){const selected=name===view;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
  if(isLab){$('lesson').hidden=true;app.classList.remove('lesson-open');}else playing=false;
  if(updateURL&&!document.body.classList.contains('embedded')){const url=new URL(location.href);if(isLab)url.searchParams.set('view','lab');else url.searchParams.delete('view');history.replaceState(null,'',url);}
@@ -188,6 +189,7 @@ document.addEventListener('input',e=>{if(['math-a','math-b','math-h','math-r'].i
 app.addEventListener('beforexrselect',e=>{if(e.target.closest('button,input,.controls'))e.preventDefault();});
 window.easyUniversity={debug:()=>({box:new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).toArray(),rotation:content.rotation.toArray(),visibleMeshes:(()=>{let list=[];model?.traverseVisible(o=>{if(o.isMesh)list.push({name:o.name,color:o.material?.color?.getHexString(),scale:o.getWorldScale(new THREE.Vector3()).toArray()});});return list;})()}),get state(){return {course:current,progress,playing,loading,phase:phaseIndex(),ar:!!arSession,cameraDistance:camera.position.distanceTo(controls.target),math:math?{...math.params,fraction:math.fraction,cutaway:math.cutaway,weightedMode:math.weighted,accumulated:math.params.volume*(2*progress**2-progress**4)}:null,physics:physics?{B:physics.B,v:physics.v,angle:physics.angle,sign:physics.sign,...physics.params}:null};},ready:()=>readyPromise};
 document.querySelector('.course-view-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const view=e.key==='Home'?'overview':e.key==='End'?'lab':$('tab-overview').getAttribute('aria-selected')==='true'?'lab':'overview';setCourseView(view);$('tab-'+view).focus();});
+app.classList.add('controls-collapsed');$('controls-toggle').setAttribute('aria-expanded','false');$('control-details').hidden=true;
 $('labels-toggle').setAttribute('aria-pressed',String(labelsVisible));
 setMobileMenu(false,false);
 setCourseView(document.body.classList.contains('embedded')||pageParams.get('view')==='lab'?'lab':'overview',false,false);

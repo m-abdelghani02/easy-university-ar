@@ -87,3 +87,19 @@ dialog{color:var(--eu-minuit);background:white;border:1px solid var(--eu-line);b
 #app .label{font-size:10px;max-width:120px}
 }
 .viewer-focused{overflow:hidden}.viewer-focused #app{position:fixed;inset:0;border:0;border-radius:0;z-index:40}.viewer-focused #app .visual-stage{height:100dvh;min-height:0;max-height:none}.viewer-focused .mobile-bar{display:none}.viewer-focused #app .controls{max-height:45%}
+
+/* Minimal default: the model owns the view; details appear only on request. */
+#app .heading{top:67px;left:20px;right:20px}#app .heading>span,#app #subtitle{display:none}#app .heading h2{font-size:17px;font-weight:600;opacity:.85;margin:0}
+#app .controls{top:auto;bottom:14px;left:50%;right:auto;transform:translateX(-50%);width:min(360px,calc(100% - 28px));max-height:48%;padding:10px 12px;border-radius:16px}
+#app.controls-collapsed .controls{display:flex;flex-direction:row-reverse;align-items:center;gap:6px;width:auto;max-width:calc(100% - 28px);padding:6px;background:#0a1c2bc9}
+#app.controls-collapsed .controls-toggle{width:44px;height:44px;min-height:44px;flex-shrink:0;justify-content:center;padding:0;border-left:1px solid #ffffff20;border-radius:0}
+#app.controls-collapsed .controls-toggle>span:first-child{font-size:0}#app.controls-collapsed .controls-toggle>span:first-child:after{content:'☷';font-size:24px;color:#d8e7ff}#app.controls-collapsed .toggle-chevron{display:none}
+#app.controls-collapsed .transport{border:0;background:none;margin:0;padding:0;gap:4px}#app.controls-collapsed #restart,#app.controls-collapsed #speed{display:none}
+#app.controls-collapsed #phase-caption{font-size:11px;min-width:78px;padding:0 7px;text-align:center;white-space:nowrap}
+#app.controls-collapsed #play{min-height:44px;min-width:76px;border-radius:10px}
+#app .view-tools{left:auto;right:16px;flex-direction:column;gap:7px}#app .stage-hint{display:none}
+#app .view-tools .round{width:38px;height:38px;font-size:16px;background:#0a1c2b88}
+#app .control-details{overflow:auto;overscroll-behavior:contain;max-height:calc(40svh - 80px)}
+.viewer-focused #app .controls{bottom:max(14px,env(safe-area-inset-bottom));max-height:47%}
+@media(max-width:760px){#app .heading{top:65px;left:16px}#app .heading h2{font-size:15px}#app .top{top:max(10px,env(safe-area-inset-top))}#app .controls{width:calc(100% - 20px);left:50%;right:auto;bottom:max(12px,env(safe-area-inset-bottom));max-height:47%}#app.controls-collapsed .controls{width:auto}#app .control-details{max-height:calc(40svh - 85px)}#app .view-tools .round{width:44px;height:44px}#app .visual-stage,.embedded #app .visual-stage{height:calc(100svh - 60px);min-height:580px}.viewer-focused #app .visual-stage{height:100dvh;min-height:0}}
+.ar-active #app .controls{left:50%;right:auto;transform:translateX(-50%)}
