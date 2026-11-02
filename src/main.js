@@ -64,7 +64,7 @@ function find(prefix){let found;model?.traverse(n=>{if(n.name.startsWith(prefix)
 function prepareHeart(){
  for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
  flowArrows=[];for(let i=0;i<2;i++){
-  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i===0?0x61d9ff:0xff8f79,depthTest:false,depthWrite:false,toneMapped:false});
+  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i===0?0x61d9ff:0xff8f79,depthTest:false,depthWrite:false,transparent:true,toneMapped:false});
   const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.23,8),material);shaft.position.y=-.06;
   const tip=new THREE.Mesh(new THREE.ConeGeometry(.078,.15,12),material);tip.position.y=.13;
   shaft.renderOrder=tip.renderOrder=100;arrow.add(shaft,tip);arrow.visible=false;content.add(arrow);flowArrows.push(arrow);
@@ -109,7 +109,12 @@ function updateModel(){
    const from=phase===0?atrium:ventricle;
    const to=phase===0?ventricle:outlet;
    const cycle=phase===0?progress*2:(progress-.6)/.3;
-   const t=.2+.6*Math.max(0,Math.min(1,cycle));
+   const u=THREE.MathUtils.clamp(cycle,0,1);
+   const eased=u*u*(3-2*u);
+   const t=.2+.6*eased;
+   // Fade at the phase boundaries so a new flow path never jumps into view.
+   const fade=playing?THREE.MathUtils.smoothstep(u,0,.16)*(1-THREE.MathUtils.smoothstep(u,.84,1)):1;
+   arrow.children.forEach(mesh=>{mesh.material.opacity=fade;});
    const dir=to.clone().sub(from);
    if(dir.lengthSq()<.000001){arrow.visible=false;return;}
    arrow.position.copy(from).lerp(to,t);
@@ -212,7 +217,7 @@ document.addEventListener('click',async e=>{const button=e.target.closest('butto
  if(id==='panel-phases'||id==='panel-settings'){const settings=id==='panel-settings';app.classList.toggle('show-settings',settings);for(const x of ['phases','settings']){$('panel-'+x).setAttribute('aria-selected',String(x===(settings?'settings':'phases')));$('panel-'+x).tabIndex=x===(settings?'settings':'phases')?0:-1;}requestAnimationFrame(updateSize);}
  if(id==='controls-toggle')setSettingsOpen(app.classList.contains('controls-collapsed'));
  if(id==='sheet-close')setSettingsOpen(false);
- if(id==='play'&&!loading){if(current==='heart'&&soundEnabled()&&!playing){const course=current;button.disabled=true;button.setAttribute('aria-busy','true');const ok=await enableHeartSounds();button.disabled=false;button.removeAttribute('aria-busy');if(course!==current)return;if(!ok)status('Le son n’a pas pu démarrer. La lecture 3D reste disponible.',5);}if(progress>=1)progress=0;playing=!playing;updatePlaybackUI();}
+ if(id==='play'&&!loading){if(current==='heart'&&soundEnabled()&&!playing){const course=current;button.disabled=true;button.setAttribute('aria-busy','true');const ok=await enableHeartSounds();button.disabled=false;button.removeAttribute('aria-busy');if(course!==current)return;if(!ok)status('Le son n’a pas pu démarrer. La lecture 3D reste disponible.',5);}if(progress>=1)progress=0;playing=!playing;updatePlaybackUI();updateModel();}
  if(id==='restart'){progress=0;playing=false;updatePlaybackUI();updateModel();}
  if(id==='speed'){playSpeed=playSpeed===1?.5:playSpeed===.5?.25:1;$('speed').textContent=playSpeed+'×';updateSoundUI();}
  if(id==='focus'||id==='refit')focus();
