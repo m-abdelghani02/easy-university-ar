@@ -25,14 +25,16 @@
           <div class="view-tools"><span class="stage-hint">Glisse pour tourner · Zoome pour observer</span><button id="labels-toggle" class="round" aria-label="Afficher ou masquer les légendes" aria-pressed="true">Aa</button><button id="focus" class="round" aria-label="Recentrer le modèle">⌖</button></div>
         </div>
         <section class="controls" aria-label="Contrôles du modèle">
-          <div class="panel-heading"><span class="panel-icon" aria-hidden="true">◇</span><div><p>À TOI D’EXPLORER</p><h3>Comprends chaque étape.</h3></div></div>
-          <div id="special"></div>
+          <button id="controls-toggle" class="controls-toggle" aria-expanded="true" aria-controls="control-details"><span>Réglages & étapes</span><span class="toggle-chevron" aria-hidden="true">⌄</span></button>
           <div class="transport"><button id="play">▶ Lire</button><button id="restart" aria-label="Recommencer l’animation">↻</button><span id="phase-caption">Interphase G2</span><button id="speed" aria-label="Vitesse de lecture">1×</button></div>
+          <div id="control-details" class="control-details">          <div class="panel-heading"><span class="panel-icon" aria-hidden="true">◇</span><div><p>À TOI D’EXPLORER</p><h3>Comprends chaque étape.</h3></div></div>
+          <div id="special"></div>
+
           <label class="timeline-label" for="timeline">Parcours l’animation <span aria-hidden="true">↔</span></label><input id="timeline" type="range" min="0" max="1" step="0.001" value="0" aria-label="Position dans l’animation">
           <div id="phases" class="phases" aria-label="Phases de l’animation"></div>
           <div class="explanation"><span class="info-icon" aria-hidden="true">i</span><p id="description"></p></div>
           <p class="gesture">Un modèle à manipuler, à ton rythme.</p>
-          <div class="ar-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M10 6h4"/></svg><p><b>Envie de le voir devant toi ?</b><span>Sur un téléphone compatible, touche RA pour placer le modèle dans ton espace.</span></p></div>
+          <div class="ar-note"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M10 6h4"/></svg><p><b>Envie de le voir devant toi ?</b><span>Sur un téléphone compatible, touche RA pour placer le modèle dans ton espace.</span></p></div></div>
         </section>
         <section id="lesson" class="lesson" hidden>
           <div class="lesson-visual"><button id="preview" class="preview" aria-label="Ouvrir le modèle 3D"><img id="poster" alt="Aperçu du modèle 3D"><span>↗</span></button><p>Tourne, observe, puis relie le modèle à ton cours.</p></div>

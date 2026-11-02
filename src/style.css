@@ -35,3 +35,34 @@ dialog{color:var(--eu-minuit);background:white;border:1px solid var(--eu-line);b
 .embedded #menu{display:none}.embedded .workspace-footnote{display:flex;padding:9px 12px}.embedded .course-switch{display:none}
 
 .heart-audio{display:grid;gap:7px;border:1px solid #dce4ff;background:#f5f7ff;padding:12px;border-radius:12px;margin:12px 0;font-size:11px;line-height:1.5;color:#444a5b}.heart-audio button{border:1px solid #1f3fe0;border-radius:9px;color:#1f3fe0;font-weight:600;min-height:38px}.heart-audio button[aria-pressed=true]{background:#1f3fe0;color:white}.heart-audio a{font-size:10px;text-decoration:underline}.ar-active .heart-audio span,.ar-active .heart-audio a{display:none}.ar-active .heart-audio{padding:5px;margin:4px 0}
+
+/* Course controls are a glass HUD inside one continuous model viewport. */
+#app,.embedded #app{display:block;background:#081c2b}
+#app .visual-stage,.embedded #app .visual-stage{height:700px;min-height:0}
+#app .controls{position:absolute;right:18px;top:78px;bottom:auto;left:auto;width:300px;max-height:calc(100% - 98px);overflow:auto;border:1px solid #ffffff30;border-radius:17px;background:#0a1c2bdf;backdrop-filter:blur(22px);color:#edf4ff;padding:14px;box-shadow:0 10px 36px #0003;scrollbar-color:#ffffff35 transparent}
+#app .controls-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:35px;color:#eaf2ff;font:600 12px var(--eu-font-display);padding:0 2px}
+#app.controls-collapsed .toggle-chevron{transform:rotate(180deg)}
+#app .panel-heading,#app .ar-note,#app .gesture{display:none}
+#app .transport{margin:7px 0 10px;background:#ffffff09;border-color:#ffffff25}
+#app .transport #restart,#app #phase-caption,#app .timeline-label,#app .row label,#app .metrics small{color:#b9c9e0}
+#app .transport #speed{background:#ffffff0a;color:#edf4ff;border-color:#ffffff30}
+#app .phase{background:#ffffff05;border-color:#ffffff25;color:#d8e2f2;min-height:45px}
+#app .phase.active{background:#3152da55;border-color:#8db4fe;color:white;box-shadow:inset 0 0 0 1px #8db4fe}
+#app .phase-icon,#app .phase.active .phase-icon{color:#9ab8ff}
+#app .phases{gap:6px;margin:10px 0}
+#app .segmented button{border-color:#ffffff30;color:#d6e3f5}
+#app .segmented .active{background:#3152da55;color:white;border-color:#8db4fe}
+#app .row output,#app .math-formula{color:#ecf3ff}
+#app .explanation{background:#ffffff06;border-color:#ffffff18;padding:10px}
+#app #description,#app .math-bounds{color:#bdcee5;font-size:11px}
+#app .info-icon{color:#9ab8ff;border-color:#7c9ac066}
+#app .heart-audio{background:#ffffff05;border-color:#ffffff20;color:#bdcee5;padding:9px;font-size:10px;margin:10px 0}
+#app .heart-audio button{color:#c8d8ff;border-color:#83a6ff;min-height:34px}
+#app .heart-audio a{color:#9dc3ff}
+#app .metrics{background:#ffffff08}#app .metrics strong{color:#b4caff}
+#app .math-formula{border-color:#ffffff20}#app .math-bounds b{color:#ffd199}
+#app .lesson{background:white}#app.lesson-open .controls{display:none}
+#app .view-tools{right:340px}
+@media(max-width:1050px){#app .controls{width:270px}#app .view-tools{right:310px}}
+@media(max-width:760px){#app .visual-stage,.embedded #app .visual-stage{height:78svh;min-height:610px;max-height:850px}#app .controls{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:44%;padding:10px 13px;border-radius:15px}#app .view-tools{left:18px;right:18px}#app .stage-hint{font-size:9px}#app .controls-toggle{min-height:30px}#app .transport{margin:5px 0 0}#app .control-details{padding-top:10px}#app .phase{min-height:46px;flex-direction:row;font-size:9px;gap:4px}#app .phase-icon{font-size:15px}#app .phases{grid-template-columns:repeat(3,minmax(0,1fr))}#app .row{margin:6px 0}#app .heading h2{font-size:20px}}
+.ar-active #app .visual-stage{height:100%;min-height:0;max-height:none}.ar-active #app .controls{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-height:43svh}

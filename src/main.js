@@ -27,11 +27,11 @@ const isiOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platfor
 function status(message,seconds=0){$('status').textContent=message;toastUntil=seconds?performance.now()+seconds*1000:0;}
 function updateSize(){
  if(!renderer)return;
- const rect=stage.getBoundingClientRect(),w=rect.width;
+ const rect=stage.getBoundingClientRect();let w=rect.width;if(!arSession&&rect.width>700)w-=document.querySelector('.controls').offsetWidth+42;
  if(w<1)return;
- const canvas=$('scene'),top=arSession?0:(w<500?136:152),bottom=arSession?0:54;
+ const canvas=$('scene'),top=arSession?0:(w<500?136:152),bottom=arSession?0:rect.width<=700?document.querySelector('.controls').offsetHeight+32:54;
  const h=Math.max(160,rect.height-top-bottom);
- canvas.style.top=top+'px';canvas.style.height=h+'px';
+ canvas.style.top=top+'px';canvas.style.height=h+'px';canvas.style.width=w+'px';document.querySelector('.view-tools').style.bottom=(rect.width<=700&&!arSession?document.querySelector('.controls').offsetHeight+24:18)+'px';
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
 }
 function init(){
@@ -168,6 +168,7 @@ document.addEventListener('click',async e=>{const button=e.target.closest('butto
  if(id==='rail-toggle'){const collapsed=document.body.classList.toggle('rail-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Développer le menu':'Réduire le menu');}
  if(id==='share-course'){const url=new URL(location.href);url.hash='';try{await navigator.clipboard.writeText(url.href);pageNotice('Lien du cours copié.');}catch{pageNotice(url.href);}}
  if(id==='heart-audio-toggle'){if(soundEnabled()){disableHeartSounds();button.textContent='♪ Activer les sons';button.setAttribute('aria-pressed','false');}else{button.disabled=true;const ok=await enableHeartSounds();button.disabled=false;if(current==='heart'){button.textContent=ok?'♪ Sons activés':'♪ Réessayer les sons';button.setAttribute('aria-pressed',String(ok));if(!ok)status('Son indisponible dans ce navigateur.',6);}}}
+ if(id==='controls-toggle'){const collapsed=app.classList.toggle('controls-collapsed');button.setAttribute('aria-expanded',String(!collapsed));$('control-details').hidden=collapsed;requestAnimationFrame(updateSize);}
  if(id==='play'&&!loading){if(progress>=1)progress=0;playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Lire';}
  if(id==='restart'){progress=0;playing=false;$('play').textContent='▶ Lire';updateModel();}
  if(id==='speed'){playSpeed=playSpeed===1?.5:playSpeed===.5?.25:1;$('speed').textContent=playSpeed+'×';}
@@ -185,6 +186,7 @@ document.addEventListener('input',e=>{if(['math-a','math-b','math-h','math-r'].i
 app.addEventListener('beforexrselect',e=>{if(e.target.closest('button,input,.controls'))e.preventDefault();});
 window.easyUniversity={debug:()=>({box:new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).toArray(),rotation:content.rotation.toArray(),visibleMeshes:(()=>{let list=[];model?.traverseVisible(o=>{if(o.isMesh)list.push({name:o.name,color:o.material?.color?.getHexString(),scale:o.getWorldScale(new THREE.Vector3()).toArray()});});return list;})()}),get state(){return {course:current,progress,playing,loading,phase:phaseIndex(),ar:!!arSession,cameraDistance:camera.position.distanceTo(controls.target),math:math?{...math.params,fraction:math.fraction,cutaway:math.cutaway,weightedMode:math.weighted,accumulated:math.params.volume*(2*progress**2-progress**4)}:null,physics:physics?{B:physics.B,v:physics.v,angle:physics.angle,sign:physics.sign,...physics.params}:null};},ready:()=>readyPromise};
 document.querySelector('.course-view-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const view=e.key==='Home'?'overview':e.key==='End'?'lab':$('tab-overview').getAttribute('aria-selected')==='true'?'lab':'overview';setCourseView(view);$('tab-'+view).focus();});
+if(matchMedia('(max-width:760px)').matches){app.classList.add('controls-collapsed');$('controls-toggle').setAttribute('aria-expanded','false');$('control-details').hidden=true;}
 setMobileMenu(false,false);
 setCourseView(document.body.classList.contains('embedded')||pageParams.get('view')==='lab'?'lab':'overview',false,false);
 init();
