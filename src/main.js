@@ -133,15 +133,16 @@ function updateCoursePage(){
  $('course-cover').hidden=!page.cover;$('cover-fallback').hidden=!!page.cover;
  if(page.cover){$('course-cover').src=assetUrl(page.cover);$('course-cover').alt=page.title+' — couverture du cours';}
  else{$('cover-subject').textContent=page.title;$('cover-title').textContent=c.title;$('cover-model').src=assetUrl('posters/'+current+'.jpg');}
+ $('lab-course-art').src=assetUrl(page.cover||'posters/'+current+'.jpg');$('lab-course-art').alt=page.title;
  $('course-about-text').textContent=page.about;$('chapter-title').textContent=page.chapter;
  $('resource-prompt-title').textContent=page.prompt;$('resource-lesson-title').textContent=page.resource;
  $('resource-lesson-meta').textContent=page.meta;$('shortcut-title').textContent=page.shortcut;
  $('lab-context').textContent=page.title+' · '+page.chapter;
- $('course-offer').hidden=current!=='biology';$('course-reserve').href=page.url;$('source-course-link').href=page.url;
+ $('course-offer').hidden=!['biology','heart'].includes(current);$('course-reserve').href=page.url;$('source-course-link').href=page.url;
  $('comment-login').href='https://easy-university.com/login?redirect='+encodeURIComponent(new URL(page.url).pathname+new URL(page.url).search);
 }
 function setCourseView(view,scroll=false,updateURL=true){
- const isLab=view==='lab';if(matchMedia('(max-width:760px)').matches){document.body.classList.toggle('viewer-focused',isLab);$('expand-view').setAttribute('aria-pressed',String(isLab));$('expand-view').setAttribute('aria-label',isLab?'Réduire la vue 3D':'Agrandir la vue 3D');}$('course-overview').hidden=isLab;$('lab-view').hidden=!isLab;
+ const isLab=view==='lab';if(!isLab){document.body.classList.remove('viewer-focused');$('expand-view').setAttribute('aria-pressed','false');$('expand-view').setAttribute('aria-label','Agrandir la vue 3D');}$('course-overview').hidden=isLab;$('lab-view').hidden=!isLab;
  for(const name of ['overview','lab']){const selected=name===view;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
  if(isLab){$('lesson').hidden=true;app.classList.remove('lesson-open');}else playing=false;updatePlaybackUI();
  if(updateURL&&!document.body.classList.contains('embedded')){const url=new URL(location.href);if(isLab)url.searchParams.set('view','lab');else url.searchParams.delete('view');history.replaceState(null,'',url);}
