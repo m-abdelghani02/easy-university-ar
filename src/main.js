@@ -65,8 +65,8 @@ function prepareHeart(){
  for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
  flowArrows=[];for(let i=0;i<2;i++){
   const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i===0?0x61d9ff:0xff8f79,depthTest:false,depthWrite:false,toneMapped:false});
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,.15,8),material);shaft.position.y=-.04;
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.052,.10,12),material);tip.position.y=.085;
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.23,8),material);shaft.position.y=-.06;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.078,.15,12),material);tip.position.y=.13;
   shaft.renderOrder=tip.renderOrder=100;arrow.add(shaft,tip);arrow.visible=false;content.add(arrow);flowArrows.push(arrow);
  }
 }
