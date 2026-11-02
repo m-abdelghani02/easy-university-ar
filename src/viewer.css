@@ -80,3 +80,6 @@
 
 /* Secondary view actions live inside the settings tab. */
 #app #viewer-settings{display:none}#app.show-settings #viewer-settings{display:block}#app #viewer-settings .view-tools{position:static;transform:none;max-width:none;display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 20px}#app #viewer-settings .view-tools .icon-button{width:100%;justify-content:flex-start;padding:0 12px;font-size:13px}#app #viewer-settings .tool-state{margin-left:auto}
+
+/* A compact, always-visible view-size control beside the 3D/AR switch. */
+#app .top #expand-view{width:44px;min-width:44px;height:44px;padding:0;border-radius:14px}#app .viewer-title h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#app .viewer-brand{white-space:nowrap}.ar-active #app .top #expand-view{display:none}@media(max-width:360px){#app .top{gap:6px}#app .viewer-title h2{font-size:13px}#app .viewer-brand span{font-size:9px}}

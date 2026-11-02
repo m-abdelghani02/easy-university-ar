@@ -34,7 +34,7 @@ function updateToolLabels(){
  labels.innerHTML=icon('labels')+'<span>Légendes</span><span class="tool-state">'+(labelsVisible?'ON':'OFF')+'</span>';
  labels.title=labelsVisible?'Masquer les légendes':'Afficher les légendes';
  $('focus').innerHTML=icon('focus')+'<span>Recentrer</span>';$('focus').title='Recentrer le modèle';
- const focused=document.body.classList.contains('viewer-focused');expand.innerHTML=icon('expand')+'<span>'+(focused?'Réduire':'Plein écran')+'</span>';expand.title=focused?'Réduire la vue':'Agrandir la vue';
+ const focused=document.body.classList.contains('viewer-focused');expand.innerHTML=icon(focused?'contract':'expand');expand.title=focused?'Réduire la vue':'Agrandir la vue';
  $('controls-toggle').innerHTML=icon('settings')+'<span class="control-caption">Réglages</span>';$('controls-toggle').title='Paramètres et étapes';
 }
 function setSettingsOpen(open){app.classList.toggle('controls-collapsed',!open);$('control-details').hidden=!open;$('controls-toggle').setAttribute('aria-expanded',String(open));if(open)$('sheet-close').focus({preventScroll:true});else $('controls-toggle').focus({preventScroll:true});}
