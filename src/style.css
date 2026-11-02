@@ -66,3 +66,24 @@ dialog{color:var(--eu-minuit);background:white;border:1px solid var(--eu-line);b
 @media(max-width:1050px){#app .controls{width:270px}#app .view-tools{right:310px}}
 @media(max-width:760px){#app .visual-stage,.embedded #app .visual-stage{height:78svh;min-height:610px;max-height:850px}#app .controls{top:auto;bottom:12px;left:12px;right:12px;width:auto;max-height:44%;padding:10px 13px;border-radius:15px}#app .view-tools{left:18px;right:18px}#app .stage-hint{font-size:9px}#app .controls-toggle{min-height:30px}#app .transport{margin:5px 0 0}#app .control-details{padding-top:10px}#app .phase{min-height:46px;flex-direction:row;font-size:9px;gap:4px}#app .phase-icon{font-size:15px}#app .phases{grid-template-columns:repeat(3,minmax(0,1fr))}#app .row{margin:6px 0}#app .heading h2{font-size:20px}}
 .ar-active #app .visual-stage{height:100%;min-height:0;max-height:none}.ar-active #app .controls{top:auto;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:12px;width:auto;max-height:43svh}
+
+.mobile-control-tabs{display:none}
+@media(max-width:760px){
+#app .visual-stage,.embedded #app .visual-stage{height:calc(100svh - 76px);min-height:680px;max-height:960px}
+#app .heading{top:68px;left:16px;right:16px}#app .heading>span,#app #subtitle{display:none}#app .heading h2{font-size:20px;margin:5px 0}
+#app .top{top:12px;left:14px;right:14px}#app .top button{min-height:44px}#app .modes button{min-width:60px;font-size:13px}#app .stage-back{font-size:12px}
+#app .controls{display:flex;flex-direction:column;overflow:hidden;max-height:47%;padding:8px 12px 12px;bottom:max(10px,env(safe-area-inset-bottom));left:9px;right:9px}
+#app .controls-toggle{flex-shrink:0;min-height:32px;font-size:12px}#app .transport{flex-shrink:0;margin:2px 0 8px;gap:6px}#app .transport button{min-height:44px;font-size:13px}#app .transport #restart{min-width:40px;font-size:24px}#app .transport #speed{min-width:38px}#app #phase-caption{font-size:11px}
+#app .control-details{overflow:auto;min-height:0;padding:0;overscroll-behavior:contain;scrollbar-width:thin}
+#app .mobile-control-tabs{display:flex;gap:5px;margin:3px 0 10px;padding:3px;background:#ffffff08;border-radius:10px}
+#app .mobile-control-tabs button{flex:1;min-height:40px;font-size:12px;border-radius:8px;color:#c7d6ef}#app .mobile-control-tabs button[aria-selected=true]{background:#3152da77;color:white}
+#app #special{display:none}#app.show-settings #special{display:block}#app.show-settings #phase-settings{display:none}
+#app .phases,#app[data-course=math] .phases{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0 9px}
+#app .phase,#app[data-course=math] .phase{min-height:44px;flex-direction:row;font-size:11px;justify-content:flex-start;padding:7px;gap:7px}#app .phase-icon{width:20px;font-size:17px}
+#app .timeline-label{display:none}#app input[type=range]{height:32px}#app .explanation{padding:9px}#app #description{font-size:11px;line-height:1.5}
+#app .row{grid-template-columns:70px minmax(40px,1fr) 68px;gap:7px;margin:8px 0}#app .row label,#app .row output{font-size:11px}#app .segmented button{min-height:44px;font-size:11px}
+#app .heart-audio{padding:9px;margin:8px 0}#app .heart-audio button{min-height:44px;font-size:12px}#app .heart-audio span{font-size:11px;line-height:1.5}
+#app .view-tools{gap:7px}#app .view-tools .round{width:44px;height:44px;font-size:18px}#app .stage-hint{display:none}
+#app .label{font-size:10px;max-width:120px}
+}
+.viewer-focused{overflow:hidden}.viewer-focused #app{position:fixed;inset:0;border:0;border-radius:0;z-index:40}.viewer-focused #app .visual-stage{height:100dvh;min-height:0;max-height:none}.viewer-focused .mobile-bar{display:none}.viewer-focused #app .controls{max-height:45%}

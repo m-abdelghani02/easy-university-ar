@@ -16,7 +16,7 @@ const pageParams=new URLSearchParams(location.search);
 const assetUrl=path=>import.meta.env.BASE_URL+path;
 if(pageParams.get('embed')==='1')document.body.classList.add('embedded');
 const initialCourse=Object.hasOwn(courses,pageParams.get('course'))?pageParams.get('course'):'biology';
-let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=true,loading=false,loadId=0;
+let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=!matchMedia('(max-width:760px)').matches,loading=false,loadId=0;
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
 let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
@@ -29,7 +29,7 @@ function updateSize(){
  if(!renderer)return;
  const rect=stage.getBoundingClientRect();let w=rect.width;if(!arSession&&rect.width>700)w-=document.querySelector('.controls').offsetWidth+42;
  if(w<1)return;
- const canvas=$('scene'),top=arSession?0:(w<500?136:152),bottom=arSession?0:rect.width<=700?document.querySelector('.controls').offsetHeight+32:54;
+ const canvas=$('scene'),top=arSession?0:(w<500?112:152),bottom=arSession?0:rect.width<=700?document.querySelector('.controls').offsetHeight+32:54;
  const h=Math.max(160,rect.height-top-bottom);
  canvas.style.top=top+'px';canvas.style.height=h+'px';canvas.style.width=w+'px';document.querySelector('.view-tools').style.bottom=(rect.width<=700&&!arSession?document.querySelector('.controls').offsetHeight+24:18)+'px';
  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
@@ -159,7 +159,7 @@ document.addEventListener('click',async e=>{const button=e.target.closest('butto
  if(id==='menu'||id==='lesson-menu'||id==='course-switch'){if(arSession)await arSession.end();$('course-dialog').showModal();}
  if(id==='credits-button')$('credits-dialog').showModal();
  if(id==='explore'||id==='preview')openViewer();
- if(id==='exit'){if(arSession)await arSession.end();playing=false;if(document.body.classList.contains('embedded')){$('lesson').hidden=false;app.classList.add('lesson-open');}else setCourseView('overview',true);}
+ if(id==='exit'){document.body.classList.remove('viewer-focused');if(arSession)await arSession.end();playing=false;if(document.body.classList.contains('embedded')){$('lesson').hidden=false;app.classList.add('lesson-open');}else setCourseView('overview',true);}
  if(['resource-open','resource-lesson','shortcut-open','tab-lab'].includes(id)){setCourseView('lab',true);}
  if(id==='tab-overview'){if(arSession)await arSession.end();setCourseView('overview');}
  if(id==='lab-summary-button'){playing=false;$('lesson').hidden=false;app.classList.add('lesson-open');$('explore').focus({preventScroll:true});}
@@ -168,6 +168,8 @@ document.addEventListener('click',async e=>{const button=e.target.closest('butto
  if(id==='rail-toggle'){const collapsed=document.body.classList.toggle('rail-collapsed');button.setAttribute('aria-expanded',String(!collapsed));button.setAttribute('aria-label',collapsed?'Développer le menu':'Réduire le menu');}
  if(id==='share-course'){const url=new URL(location.href);url.hash='';try{await navigator.clipboard.writeText(url.href);pageNotice('Lien du cours copié.');}catch{pageNotice(url.href);}}
  if(id==='heart-audio-toggle'){if(soundEnabled()){disableHeartSounds();button.textContent='♪ Activer les sons';button.setAttribute('aria-pressed','false');}else{button.disabled=true;const ok=await enableHeartSounds();button.disabled=false;if(current==='heart'){button.textContent=ok?'♪ Sons activés':'♪ Réessayer les sons';button.setAttribute('aria-pressed',String(ok));if(!ok)status('Son indisponible dans ce navigateur.',6);}}}
+ if(id==='expand-view'){const focused=document.body.classList.toggle('viewer-focused');button.setAttribute('aria-pressed',String(focused));button.setAttribute('aria-label',focused?'Réduire la vue 3D':'Agrandir la vue 3D');requestAnimationFrame(updateSize);}
+ if(id==='panel-phases'||id==='panel-settings'){const settings=id==='panel-settings';app.classList.toggle('show-settings',settings);for(const x of ['phases','settings']){$('panel-'+x).setAttribute('aria-selected',String(x===(settings?'settings':'phases')));$('panel-'+x).tabIndex=x===(settings?'settings':'phases')?0:-1;}requestAnimationFrame(updateSize);}
  if(id==='controls-toggle'){const collapsed=app.classList.toggle('controls-collapsed');button.setAttribute('aria-expanded',String(!collapsed));$('control-details').hidden=collapsed;requestAnimationFrame(updateSize);}
  if(id==='play'&&!loading){if(progress>=1)progress=0;playing=!playing;$('play').textContent=playing?'Ⅱ Pause':'▶ Lire';}
  if(id==='restart'){progress=0;playing=false;$('play').textContent='▶ Lire';updateModel();}
@@ -186,7 +188,7 @@ document.addEventListener('input',e=>{if(['math-a','math-b','math-h','math-r'].i
 app.addEventListener('beforexrselect',e=>{if(e.target.closest('button,input,.controls'))e.preventDefault();});
 window.easyUniversity={debug:()=>({box:new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).toArray(),rotation:content.rotation.toArray(),visibleMeshes:(()=>{let list=[];model?.traverseVisible(o=>{if(o.isMesh)list.push({name:o.name,color:o.material?.color?.getHexString(),scale:o.getWorldScale(new THREE.Vector3()).toArray()});});return list;})()}),get state(){return {course:current,progress,playing,loading,phase:phaseIndex(),ar:!!arSession,cameraDistance:camera.position.distanceTo(controls.target),math:math?{...math.params,fraction:math.fraction,cutaway:math.cutaway,weightedMode:math.weighted,accumulated:math.params.volume*(2*progress**2-progress**4)}:null,physics:physics?{B:physics.B,v:physics.v,angle:physics.angle,sign:physics.sign,...physics.params}:null};},ready:()=>readyPromise};
 document.querySelector('.course-view-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const view=e.key==='Home'?'overview':e.key==='End'?'lab':$('tab-overview').getAttribute('aria-selected')==='true'?'lab':'overview';setCourseView(view);$('tab-'+view).focus();});
-if(matchMedia('(max-width:760px)').matches){app.classList.add('controls-collapsed');$('controls-toggle').setAttribute('aria-expanded','false');$('control-details').hidden=true;}
+$('labels-toggle').setAttribute('aria-pressed',String(labelsVisible));
 setMobileMenu(false,false);
 setCourseView(document.body.classList.contains('embedded')||pageParams.get('view')==='lab'?'lab':'overview',false,false);
 init();
