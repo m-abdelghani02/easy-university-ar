@@ -66,3 +66,17 @@
 @media(max-width:760px){#app .view-tools{bottom:137px;gap:6px;max-width:calc(100% - 20px)}#app .view-tools .icon-button{padding:0 9px;font-size:11px;gap:5px;border-radius:12px}#app .view-tools .icon-button svg{width:17px;height:17px}#app .viewer-hint{display:none}#app .playback-row{gap:5px}#app .playback-caption{padding-left:2px}#app .tool-state{font-size:8px;padding:3px}#app .playback-dock #sound-toggle,#app .playback-dock #controls-toggle{min-width:48px;width:48px}}
 @media(max-width:350px){#app .view-tools .icon-button{font-size:10px;padding:0 7px;gap:4px}#app .view-tools .icon-button svg{width:15px}#app .playback-dock{width:calc(100% - 20px)}#app #phase-caption{font-size:12px}}
 .ar-active #app .view-tools{display:none}
+
+/* Low-glare viewer controls: readable contrast without white tiles. */
+#app{--control-fill:#203147;--control-hover:#2a405c;--control-selected:#304e96;--control-text:#dce6f5;--control-border:#526984}
+#app .icon-button,#app .view-tools .icon-button,#app .top>.icon-button,#app .sheet-heading .icon-button,#app .playback-dock .icon-button,#app .modes button,#app .phase:not(.active),#app .segmented button:not(.active),#app #restart,#app #speed{background:var(--control-fill);color:var(--control-text);border-color:var(--control-border);box-shadow:none}
+#app .icon-button:hover,#app .view-tools .icon-button:hover,#app .top>.icon-button:hover,#app .playback-dock .icon-button:hover,#app .phase:not(.active):hover,#app .segmented button:not(.active):hover,#app #restart:hover,#app #speed:hover{background:var(--control-hover);color:#e6edf8}
+#app .play-button,#app .modes .active,#app .icon-button[aria-pressed=true],#app .view-tools .icon-button[aria-pressed=true],#app .playback-dock .icon-button[aria-pressed=true],#app .mobile-control-tabs button[aria-selected=true],#app .phase.active,#app .segmented button.active{background:var(--control-selected);color:#e7eefc;border-color:#7494cf;box-shadow:none}
+#app .play-button:hover,#app .modes .active:hover{background:#3a5baa}
+#app .phase:not(.active) .phase-icon{color:#b9cbed}#app .phase.active .phase-icon{color:#e7eefc}
+#app .tool-state{background:#142236;color:#bacbe3}#app .view-tools [aria-pressed=true] .tool-state{background:#243d75;color:#e1e9f8}
+#app .playback-dock{border-top-color:#b27658}#app{border-top-color:#355798}
+.ar-active #app .modes #ar{background:var(--control-selected);color:#e7eefc}.ar-active #app .modes #three{background:var(--control-fill);color:var(--control-text)}
+
+/* Secondary view actions live inside the settings tab. */
+#app #viewer-settings{display:none}#app.show-settings #viewer-settings{display:block}#app #viewer-settings .view-tools{position:static;transform:none;max-width:none;display:grid;grid-template-columns:1fr;gap:8px;margin:0 0 20px}#app #viewer-settings .view-tools .icon-button{width:100%;justify-content:flex-start;padding:0 12px;font-size:13px}#app #viewer-settings .tool-state{margin-left:auto}
