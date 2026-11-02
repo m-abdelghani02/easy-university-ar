@@ -98,16 +98,21 @@ function updateModel(){
   flowArrows.forEach((arrow,i)=>{
    arrow.visible=flow&&!external&&(phase===0||phase===2);if(!arrow.visible)return;
    const right=i===0,local=p=>p?content.worldToLocal(p):null;
-   const a=local(bonePosition(phase===0?(right?'right_atrium_jnt':'left_atrium_jnt'):(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt')));
-   const b=local(bonePosition(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt'));
-   const c=phase===0?b?.clone().add(new THREE.Vector3(0,-.55,0)):local(bonePosition(right?'right_pulmonary_valve_jnt':'aortic_valve_01_jnt'));
-   if(!a||!b||!c){arrow.visible=false;return;}
-   const middle=phase===0?b:a.clone().add(new THREE.Vector3(0,-.5,0));
+   // During filling, flow goes from each atrium through its AV valve into
+   // the ventricle. During ejection it starts in the ventricle and travels
+   // toward the pulmonary or aortic valve; it must never turn downward first.
+   const atrium=local(bonePosition(right?'right_atrium_jnt':'left_atrium_jnt'));
+   const av=local(bonePosition(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt'));
+   const outlet=local(bonePosition(right?'right_pulmonary_valve_jnt':'aortic_valve_01_jnt'));
+   if(!atrium||!av||!outlet){arrow.visible=false;return;}
+   const ventricle=av.clone().add(new THREE.Vector3(0,-.3,0));
+   const from=phase===0?atrium:ventricle;
+   const to=phase===0?ventricle:outlet;
    const cycle=phase===0?progress*2:(progress-.6)/.3;
-   const t=.18+.64*(cycle%1);
-   const from=t<.5?a:middle,to=t<.5?middle:c,dir=to.clone().sub(from);
+   const t=.2+.6*Math.max(0,Math.min(1,cycle));
+   const dir=to.clone().sub(from);
    if(dir.lengthSq()<.000001){arrow.visible=false;return;}
-   arrow.position.copy(from).lerp(to,t<.5?t*2:(t-.5)*2);
+   arrow.position.copy(from).lerp(to,t);
    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
   });
  }
