@@ -52,3 +52,17 @@
 .ar-active #app .modes #ar{background:var(--eu-encre);color:var(--eu-copie)}.ar-active #app .modes #three{background:var(--eu-copie);color:var(--eu-minuit)}
 
 #app .view-tools .icon-button,#app .top>.icon-button,#app .sheet-heading .icon-button{background:var(--eu-copie);color:var(--eu-encre);border:1px solid var(--eu-line)}#app .view-tools .icon-button[aria-pressed=true]{background:var(--eu-encre);color:var(--eu-copie);border-color:var(--eu-encre)}
+
+/* Name the view tools; icons supplement the text rather than replace it. */
+#app .view-tools{top:auto;bottom:145px;left:50%;right:auto;transform:translateX(-50%);flex-direction:row;gap:8px;max-width:calc(100% - 28px)}
+#app .view-tools .icon-button{display:flex;align-items:center;justify-content:center;gap:7px;width:auto;min-width:44px;height:44px;padding:0 12px;border-radius:13px;white-space:nowrap;font-size:12px;font-weight:600;box-shadow:0 2px 8px #0001}
+#app .view-tools .icon-button svg{width:18px;height:18px}
+#app .tool-state{font-size:9px;font-weight:700;letter-spacing:.025em;color:#5d6373;background:#f2f3f7;border-radius:4px;padding:3px 4px}
+#app .view-tools [aria-pressed=true] .tool-state{background:white;color:#1f3fe0}
+#app .viewer-hint{bottom:200px}
+#app .playback-dock #sound-toggle,#app .playback-dock #controls-toggle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:53px;width:53px;height:48px;border-radius:12px}
+#app .control-caption{font-size:10px;line-height:1;font-weight:500;white-space:nowrap}
+#app .playback-dock #sound-toggle svg,#app .playback-dock #controls-toggle svg{width:19px;height:19px}
+@media(max-width:760px){#app .view-tools{bottom:137px;gap:6px;max-width:calc(100% - 20px)}#app .view-tools .icon-button{padding:0 9px;font-size:11px;gap:5px;border-radius:12px}#app .view-tools .icon-button svg{width:17px;height:17px}#app .viewer-hint{display:none}#app .playback-row{gap:5px}#app .playback-caption{padding-left:2px}#app .tool-state{font-size:8px;padding:3px}#app .playback-dock #sound-toggle,#app .playback-dock #controls-toggle{min-width:48px;width:48px}}
+@media(max-width:350px){#app .view-tools .icon-button{font-size:10px;padding:0 7px;gap:4px}#app .view-tools .icon-button svg{width:15px}#app .playback-dock{width:calc(100% - 20px)}#app #phase-caption{font-size:12px}}
+.ar-active #app .view-tools{display:none}
