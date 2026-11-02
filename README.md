@@ -30,3 +30,7 @@ Beating Heart by Dreamwasabducted, redistributed by jalmer under CC BY 4.0. Full
 Fourth course: triple integrals over a domain between z = a(x²+y²) and z = h − b(x²+y²), with adjustable a, b, h and radial shell. Exact bounds, cylindrical Jacobian, volume and optional integrand r³. Adapted from Béjaïa Mathématiques 3 (A. Youkana, exercise 75, page 61), with renamed axes. Android WebXR retains live controls. iPhone Quick Look exports current geometry as a snapshot; return to the page to change values. Native Unity scene: Assets/EasyUniversity/Math/MathPrototype.unity.
 
 Biology web material parity: the Unity exporter now carries the Structures, Membrane, Cytoplasm, and Filaments shader parameters plus embedded detail and normal PNGs. Three.js rebuilds triplanar organelle detail/relief and membrane Fresnel/transparency from that metadata.
+
+## Branded course platform integration
+
+Course-scoped Easy University page with the original public brand mark, fonts, sidebar, and cytology course cover. Each course contains its relevant 3D resource and Lab tab. All four models remain interactive in desktop and mobile layouts. Deep links use `?course=biology|physics|heart|math&view=lab`; `?embed=1` provides a compact iframe view. See [docs/integration.md](docs/integration.md) for iframe permissions, same-domain hosting, and physical device AR checks.
