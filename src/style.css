@@ -33,3 +33,5 @@ dialog{color:var(--eu-minuit);background:white;border:1px solid var(--eu-line);b
 @media(max-width:760px){.rail-mobile-close{display:grid;place-items:center;position:absolute;right:8px;top:15px;width:32px;height:32px;background:var(--eu-brume);border-radius:50%;font-size:23px}.course-rail .site-brand{font-size:14px;padding-left:3px;gap:5px}.course-rail .brand-sign{width:28px;height:28px}}
 
 .embedded #menu{display:none}.embedded .workspace-footnote{display:flex;padding:9px 12px}.embedded .course-switch{display:none}
+
+.heart-audio{display:grid;gap:7px;border:1px solid #dce4ff;background:#f5f7ff;padding:12px;border-radius:12px;margin:12px 0;font-size:11px;line-height:1.5;color:#444a5b}.heart-audio button{border:1px solid #1f3fe0;border-radius:9px;color:#1f3fe0;font-weight:600;min-height:38px}.heart-audio button[aria-pressed=true]{background:#1f3fe0;color:white}.heart-audio a{font-size:10px;text-decoration:underline}.ar-active .heart-audio span,.ar-active .heart-audio a{display:none}.ar-active .heart-audio{padding:5px;margin:4px 0}
