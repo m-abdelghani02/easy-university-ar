@@ -1,14 +1,7 @@
-// Short excerpts of a normal heart recording by James Heilman, MD (CC0).
-// Audio is enabled only by a user gesture; Web Audio is supported by iOS Safari.
-let ctx, buffers, enabled=false;
-export async function enableHeartSounds(){
- try {
-  ctx ||= new (window.AudioContext||window.webkitAudioContext)();
-  await ctx.resume();
-  if(!buffers){const files=['s1','s2'];buffers=await Promise.all(files.map(async name=>{const r=await fetch(import.meta.env.BASE_URL+'audio/'+name+'.wav');if(!r.ok)throw Error('Audio unavailable');return ctx.decodeAudioData(await r.arrayBuffer());}));}
-  enabled=true;return true;
- } catch(e){console.warn('Heart audio unavailable',e);enabled=false;return false;}
-}
-export function disableHeartSounds(){enabled=false;}
+// Normal recording: James Heilman, MD, CC0. Permission to play is unlocked by a tap.
+let ctx,buffers,loading,enabled=true;
+const active=new Set();
 export function soundEnabled(){return enabled;}
-export function playHeartSound(index){if(!enabled||!buffers||ctx.state!=='running')return;const source=ctx.createBufferSource();source.buffer=buffers[index];source.connect(ctx.destination);source.start();}
+export function disableHeartSounds(){enabled=false;for(const s of active){try{s.stop();}catch{}}active.clear();}
+export async function enableHeartSounds(){enabled=true;try{ctx ||= new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();loading ||= Promise.all(['s1','s2'].map(async name=>{const r=await fetch(import.meta.env.BASE_URL+'audio/'+name+'.wav');if(!r.ok)throw Error('Audio unavailable');return ctx.decodeAudioData(await r.arrayBuffer());}));buffers=await loading;return true;}catch(e){loading=null;console.warn('Heart audio unavailable',e);return false;}}
+export function playHeartSound(index){if(!enabled||!buffers||ctx.state!=='running')return;const s=ctx.createBufferSource();s.buffer=buffers[index];s.connect(ctx.destination);active.add(s);s.onended=()=>active.delete(s);s.start();}
