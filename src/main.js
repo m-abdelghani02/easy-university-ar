@@ -20,7 +20,7 @@ if(pageParams.get('embed')==='1')document.body.classList.add('embedded');
 const initialCourse=Object.hasOwn(courses,pageParams.get('course'))?pageParams.get('course'):'biology';
 let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=false,loading=false,loadId=0;
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
-let heartLandmarks={},flowDots=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
+let heartLandmarks={},flowArrows=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
 const biologyMaterialsReady=new WeakSet();
 const iosAssets=new Map();
@@ -63,9 +63,14 @@ function normalise(root,height=3.65){root.updateMatrixWorld(true);const box=new 
 function find(prefix){let found;model?.traverse(n=>{if(n.name.startsWith(prefix))found=n;});return found;}
 function prepareHeart(){
  for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
- flowDots=[];const sphere=new THREE.SphereGeometry(.025,10,8);for(let i=0;i<24;i++){const dot=new THREE.Mesh(sphere,new THREE.MeshBasicMaterial({color:i<12?0x50cfff:0xff6258}));dot.visible=false;scene.add(dot);flowDots.push(dot);}
+ flowArrows=[];for(let i=0;i<6;i++){
+  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i<3?0x50d9ff:0xff665e,depthTest:false,depthWrite:false});
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.22,8),material);shaft.position.y=-.06;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(.075,.14,12),material);tip.position.y=.12;
+  shaft.renderOrder=tip.renderOrder=100;arrow.add(shaft,tip);arrow.visible=false;content.add(arrow);flowArrows.push(arrow);
+ }
 }
-function clearCourse(){if(content){content.clear();content.rotation.set(0,0,0);content.position.set(0,0,0);content.scale.setScalar(1);}for(const dot of flowDots)scene.remove(dot);flowDots=[];heartLandmarks={};physics=null;if(math){math.disposeGroup(math.fixed);math.disposeGroup(math.dynamic);}math=null;mixer=null;model=null;action=null;}
+function clearCourse(){if(content){content.clear();content.rotation.set(0,0,0);content.position.set(0,0,0);content.scale.setScalar(1);}for(const arrow of flowArrows){arrow.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}flowArrows=[];heartLandmarks={};physics=null;if(math){math.disposeGroup(math.fixed);math.disposeGroup(math.dynamic);}math=null;mixer=null;model=null;action=null;}
 async function loadCourse(key){
  if(arSession)await arSession.end();const id=++loadId;loading=true;loadError=false;current=key;progress=0;playing=false;flow=false;external=false;lastPhase=-1;clearCourse();refreshUI();status('Chargement du modèle…');$('explore').disabled=true;$('play').disabled=true;
  readyPromise=(async()=>{try{
@@ -89,7 +94,21 @@ function updateModel(){
  if(current==='math'){math.setProgress(progress);updateMathMetrics();}else if(current==='physics')physics.setProgress(progress);
  else if(mixer){mixer.setTime(current==='biology'?Math.min(20.999999,progress*21):((progress+.5)%1)*data().duration);model.traverse(o=>{o.visible=o.scale.lengthSq()>1e-10;});model.updateMatrixWorld(true);}
  if(current==='heart'){
-  const phase=phaseIndex();flowDots.forEach((dot,i)=>{dot.visible=flow&&!external&&(phase===0||phase===2);if(!dot.visible)return;const right=i<12;let a=phase===0?bonePosition(right?'right_atrium_jnt':'left_atrium_jnt'):bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let b=bonePosition(right?'left_tricuspid_valve_jnt':'left_mitral_valve_jnt');let c=bonePosition(right?'left_pulmonary_valve_jnt':'aortic_valve_01_jnt');if(phase===0)c=b?.clone().add(new THREE.Vector3(0,-.55,0));else b=a?.clone().add(new THREE.Vector3(0,-.5,0));if(!a||!b||!c){dot.visible=false;return;}const t=((phase===0?progress*2:(progress-.6)/.3)*2+(i%12)/12)%1;dot.position.copy(t<.5?a.lerp(b,t*2):b.lerp(c,(t-.5)*2));});
+  const phase=phaseIndex();content.updateMatrixWorld(true);
+  flowArrows.forEach((arrow,i)=>{
+   arrow.visible=flow&&!external&&(phase===0||phase===2);if(!arrow.visible)return;
+   const right=i<3,local=p=>p?content.worldToLocal(p):null;
+   const a=local(bonePosition(phase===0?(right?'right_atrium_jnt':'left_atrium_jnt'):(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt')));
+   const b=local(bonePosition(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt'));
+   const c=phase===0?b?.clone().add(new THREE.Vector3(0,-.55,0)):local(bonePosition(right?'right_pulmonary_valve_jnt':'aortic_valve_01_jnt'));
+   if(!a||!b||!c){arrow.visible=false;return;}
+   const middle=phase===0?b:a.clone().add(new THREE.Vector3(0,-.5,0));
+   const t=((phase===0?progress*2:(progress-.6)/.3)*1.5+(i%3)/3)%1;
+   const from=t<.5?a:middle,to=t<.5?middle:c,dir=to.clone().sub(from);
+   if(dir.lengthSq()<.000001){arrow.visible=false;return;}
+   arrow.position.copy(from).lerp(to,t<.5?t*2:(t-.5)*2);
+   arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  });
  }
  const phase=phaseIndex();$('phase-caption').textContent=data().phases[phase]+(current==='biology'?` · ${phase+1}/7`:'');$('description').textContent=data().descriptions[phase];$('timeline').value=progress;
  if(phase!==lastPhase){document.querySelectorAll('.phase').forEach((b,i)=>{b.classList.toggle('active',i===phase);b.setAttribute('aria-pressed',String(i===phase));});if(playing&&arSession){const item=$('phases').children[phase];if(item)$('phases').scrollTo({left:Math.max(0,item.offsetLeft-8),behavior:'smooth'});}lastPhase=phase;}
