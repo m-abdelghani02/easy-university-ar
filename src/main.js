@@ -183,12 +183,12 @@ function renderCourseGrid(){
   </article>`;
  });
  cards.splice(2,0,`<article class="course-card">
-  <div class="course-card-media"><img src="${assetUrl('posters/heart.jpg')}" alt="Explorer le cœur — Vue éclatée" loading="lazy"><span class="course-card-tag">L1 · Anatomie 3D</span></div>
+  <div class="course-card-media"><img src="${assetUrl('posters/heart-anatomy.jpg')}" alt="Anatomie du cœur — Vue éclatée" loading="lazy"><span class="course-card-tag">L1 · Anatomie 3D</span></div>
   <div class="course-card-body">
-   <h2>Explorer le cœur · Vue éclatée</h2>
-   <p class="course-card-resource">Anatomie cardiaque · 11 structures &amp; cavités</p>
-   <p class="course-card-about">Sépare les parois, oreillettes, gros vaisseaux et artères coronaires en vue éclatée, affiche les cavités internes et masque chaque structure individuellement.</p>
-   <div class="course-card-meta"><span></span><span>Vue éclatée · Cavités · 3D</span></div>
+   <h2>Anatomie du cœur · Vue éclatée</h2>
+   <p class="course-card-resource">11 structures sélectionnables &amp; cavités</p>
+   <p class="course-card-about">Sépare les parois, oreillettes, gros vaisseaux et artères coronaires en vue éclatée, affiche les légendes 3D et isole chaque structure.</p>
+   <div class="course-card-meta"><span></span><span>Vue éclatée · Légendes · 3D</span></div>
    <div class="course-card-actions">
     <a class="blue-button" href="./heart-anatomy.html" style="text-decoration:none">Ouvrir le laboratoire <span aria-hidden="true">↗</span></a>
    </div>
