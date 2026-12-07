@@ -1,0 +1,12 @@
+Beating Heart by Dreamwasabducted
+Original: https://skfb.ly/owVVo
+Redistributed version: Beating-heart by jalmer
+https://sketchfab.com/3d-models/beating-heart-d9845afb1ee64ad094adc96320c67d98
+License: Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/
+Downloaded asset: https://www.get3dmodels.com/download/Beating-heart.glb
+Public download listing: https://www.getglb.com/anatomy/beating-heart/
+The supplied GLB has 34,401 triangles and the 63-channel skeletal animation described for this asset.
+Changes for Easy University: Blender-to-FBX conversion; extracted original textures; URP shader and studio lighting; scaled and centered display; phase offset and playback rate; labelled anatomical references and schematic flow landmarks/particles.
+The original anatomy and bone deformation are retained.
+No endorsement by the original creators is implied.
