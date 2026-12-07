@@ -10,6 +10,7 @@ import {USDZExporter} from 'three/addons/exporters/USDZExporter.js';
 import {courses} from './courses.js';
 import {coursePages} from './course-pages.js';
 import {enableHeartSounds,disableHeartSounds,soundEnabled,playHeartSound} from './heart-sounds.js';
+import {HeartFlow} from './heart-flow.js';
 import {PhysicsModel} from './physics.js';
 import {MathModel} from './math.js';
 import {applyUnityCellMaterials} from './cell-materials.js';
@@ -17,10 +18,13 @@ const $=id=>document.getElementById(id),app=$('app'),stage=$('visual-stage');
 const pageParams=new URLSearchParams(location.search);
 const assetUrl=path=>import.meta.env.BASE_URL+path;
 if(pageParams.get('embed')==='1')document.body.classList.add('embedded');
-const initialCourse=Object.hasOwn(courses,pageParams.get('course'))?pageParams.get('course'):'biology';
-let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=false,loading=false,loadId=0;
+const requestedCourse=pageParams.get('course');
+const hasCourseParam=Object.hasOwn(courses,requestedCourse);
+const initialCourse=hasCourseParam?requestedCourse:'biology';
+const startOnHome=!hasCourseParam&&!document.body.classList.contains('embedded');
+let renderer,scene,camera,controls,content,mixer,action,physics,math,model,current=initialCourse,loadedCourse=null,progress=0,playing=false,playSpeed=1,heartRate=72,flow=false,external=false,labelsVisible=false,loading=false,loadId=0;
 let arSession=null,hitSource=null,hitRequested=false,placed=false,reticle,arScale=.06,toastUntil=0,lastTime=0,readyPromise=Promise.resolve(),lastPhase=-1,loadError=false;
-let heartLandmarks={},flowArrows=[],stars,blobURL,physicsARVersion=0,physicsARReady=false;
+let heartLandmarks={},heartFlow=null,flowEditor=null,stars,blobURL,physicsARVersion=0,physicsARReady=false;
 const cache=new Map();
 const biologyMaterialsReady=new WeakSet();
 const iosAssets=new Map();
@@ -57,21 +61,18 @@ function init(){
  const geo=new THREE.BufferGeometry(),points=[];for(let i=0;i<90;i++)points.push((Math.random()-.5)*16,(Math.random()-.5)*13,-4-Math.random()*8);geo.setAttribute('position',new THREE.Float32BufferAttribute(points,3));stars=new THREE.Points(geo,new THREE.PointsMaterial({color:0x64b5d9,size:.035,transparent:true,opacity:.35,depthWrite:false}));scene.add(stars);
  reticle=new THREE.Mesh(new THREE.RingGeometry(.075,.09,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x1f3fe0,side:THREE.DoubleSide}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
  window.addEventListener('resize',updateSize);const sizeObserver=new ResizeObserver(updateSize);sizeObserver.observe(stage);sizeObserver.observe(document.querySelector('.controls'));sizeObserver.observe(document.querySelector('.playback-dock'));
- renderer.setAnimationLoop(tick);loadCourse(initialCourse);
+ renderer.setAnimationLoop(tick);if(!startOnHome){loadedCourse=initialCourse;loadCourse(initialCourse);}
 }
 function normalise(root,height=3.65){root.updateMatrixWorld(true);const box=new THREE.Box3().setFromObject(root),size=box.getSize(new THREE.Vector3()),centre=box.getCenter(new THREE.Vector3());const wrapper=new THREE.Group();wrapper.add(root);root.position.sub(centre);wrapper.scale.setScalar(height/Math.max(size.y,.001));return wrapper;}
 function find(prefix){let found;model?.traverse(n=>{if(n.name.startsWith(prefix))found=n;});return found;}
 function prepareHeart(){
- for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt'])heartLandmarks[name]=find(name);
- flowArrows=[];for(let i=0;i<2;i++){
-  const arrow=new THREE.Group(),material=new THREE.MeshBasicMaterial({color:i===0?0x61d9ff:0xff8f79,depthTest:false,depthWrite:false,transparent:true,toneMapped:false});
-  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.027,.027,.23,8),material);shaft.position.y=-.06;
-  const tip=new THREE.Mesh(new THREE.ConeGeometry(.078,.15,12),material);tip.position.y=.13;
-  shaft.renderOrder=tip.renderOrder=100;arrow.add(shaft,tip);arrow.visible=false;content.add(arrow);flowArrows.push(arrow);
- }
+ for(const name of ['right_atrium_jnt','left_atrium_jnt','left_tricuspid_valve_jnt','right_tricuspid_valve_jnt','left_mitral_valve_jnt','right_mitral_valve_jnt','left_pulmonary_valve_jnt','right_pulmonary_valve_jnt','aortic_valve_01_jnt','aortic_valve_02_jnt','aortic_valve_03_jnt'])heartLandmarks[name]=find(name);
+ if(heartFlow){heartFlow.dispose();heartFlow=null;}
+ heartFlow=new HeartFlow(content);
 }
-function clearCourse(){if(content){content.clear();content.rotation.set(0,0,0);content.position.set(0,0,0);content.scale.setScalar(1);}for(const arrow of flowArrows){arrow.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.dispose();}});}flowArrows=[];heartLandmarks={};physics=null;if(math){math.disposeGroup(math.fixed);math.disposeGroup(math.dynamic);}math=null;mixer=null;model=null;action=null;}
+function clearCourse(){if(heartFlow){heartFlow.dispose();heartFlow=null;}if(content){content.clear();content.rotation.set(0,0,0);content.position.set(0,0,0);content.scale.setScalar(1);}heartLandmarks={};physics=null;if(math){math.disposeGroup(math.fixed);math.disposeGroup(math.dynamic);}math=null;mixer=null;model=null;action=null;}
 async function loadCourse(key){
+ loadedCourse=key;
  if(arSession)await arSession.end();const id=++loadId;loading=true;loadError=false;current=key;progress=0;playing=false;flow=false;external=false;lastPhase=-1;clearCourse();refreshUI();status('Chargement du modèle…');$('explore').disabled=true;$('play').disabled=true;
  readyPromise=(async()=>{try{
   if(key==='math'){math=new MathModel();model=math.root;content.add(model);}else if(key==='physics'){physics=new PhysicsModel();model=physics.root;content.add(model);}else{
@@ -83,44 +84,24 @@ async function loadCourse(key){
    }else{mixer.setTime(.5);content.add(normalise(model));prepareHeart();content.rotation.y=0;}
    model.traverse(obj=>{if(obj.isMesh){obj.frustumCulled=false;if(key==='biology'&&obj.material){const meta=obj.material.userData?.easyUniversity||{},shader=meta.shader||'';obj.material.envMapIntensity=.4;if(shader.endsWith('/Membrane'))obj.renderOrder=3;else if(shader.endsWith('/Cytoplasm'))obj.renderOrder=1;else if(shader.endsWith('/NuclearEnvelope'))obj.renderOrder=2;}if(key==='heart'&&obj.material){obj.material.side=THREE.DoubleSide;obj.material.roughness=Math.max(.28,obj.material.roughness||.4);}}});
   }
-  if(id!==loadId)return;loading=false;$('explore').disabled=false;$('play').disabled=false;updateModel();focus();status('');refreshUI();updateSize();$('ar').disabled=false;if(isiOS()){if(key==='physics'||key==='math')preparePhysicsAR();else prepareIOSAsset(key);}
+  if(id!==loadId)return;loading=false;$('explore').disabled=false;$('play').disabled=false;updateModel();focus();status('');refreshUI();updateSize();$('ar').disabled=false;if(key==='heart'&&pageParams.get('flow-editor')==='1'){flow=true;$('flow')?.classList.add('active');progress=.2;playing=false;updatePlaybackUI();updateModel();import('./flow-editor.js').then(({mountFlowEditor})=>{if(!flowEditor)flowEditor=mountFlowEditor({getFlow:()=>heartFlow,setPhaseProgress:p=>{progress=p;playing=false;updatePlaybackUI();updateModel();},refreshFlow:()=>updateModel()});else flowEditor.sync();});}if(isiOS()){if(key==='physics'||key==='math')preparePhysicsAR();else prepareIOSAsset(key);}
  }catch(error){if(id!==loadId)return;loading=false;loadError=true;status('Le modèle n’a pas pu se charger. Rechargez la page.');console.error(error);}})();return readyPromise;
 }
 function phaseIndex(){if(current==='math')return progress<.01?0:progress<.34?1:progress<.8?2:3;if(current==='biology')return Math.min(6,Math.floor(progress*7));if(current==='heart')return progress<.5?0:progress<.6?1:progress<.9?2:3;return physics?.angle<.01?0:physics?.angle>89.99?1:2;}
 function focus(){if(arSession)return;controls.reset();const distance=current==='math'?4.5:current==='physics'?Math.max(7,new THREE.Box3().setFromObject(content).getSize(new THREE.Vector3()).length()*1.25):current==='biology'?6:8.1;camera.position.set(current==='math'?distance*.52:current==='physics'?distance*.45:0,current==='math'?distance*.32:current==='physics'?distance*.18:.2,distance);controls.target.set(0,0,0);controls.minDistance=distance*.35;controls.maxDistance=distance*3;controls.update();}
 function bonePosition(name){const o=heartLandmarks[name];return o?o.getWorldPosition(new THREE.Vector3()):null;}
+function updateHeartFlow(dt=0){
+ if(current!=='heart'||!heartFlow||loading||!model)return;
+ content.updateMatrixWorld(true);
+ const localPos=name=>{const p=bonePosition(name);return p?content.worldToLocal(p):null;};
+ const rateScale=playing?(heartRate/72)*playSpeed:.55;
+ heartFlow.update(flow&&!external,phaseIndex(),progress,playing,dt*rateScale,localPos);
+}
 function updateModel(){
  if(loading||!model)return;
  if(current==='math'){math.setProgress(progress);updateMathMetrics();}else if(current==='physics')physics.setProgress(progress);
  else if(mixer){mixer.setTime(current==='biology'?Math.min(20.999999,progress*21):((progress+.5)%1)*data().duration);model.traverse(o=>{o.visible=o.scale.lengthSq()>1e-10;});model.updateMatrixWorld(true);}
- if(current==='heart'){
-  const phase=phaseIndex();content.updateMatrixWorld(true);
-  flowArrows.forEach((arrow,i)=>{
-   arrow.visible=flow&&!external&&(phase===0||phase===2);if(!arrow.visible)return;
-   const right=i===0,local=p=>p?content.worldToLocal(p):null;
-   // During filling, flow goes from each atrium through its AV valve into
-   // the ventricle. During ejection it starts in the ventricle and travels
-   // toward the pulmonary or aortic valve; it must never turn downward first.
-   const atrium=local(bonePosition(right?'right_atrium_jnt':'left_atrium_jnt'));
-   const av=local(bonePosition(right?'right_tricuspid_valve_jnt':'left_mitral_valve_jnt'));
-   const outlet=local(bonePosition(right?'right_pulmonary_valve_jnt':'aortic_valve_01_jnt'));
-   if(!atrium||!av||!outlet){arrow.visible=false;return;}
-   const ventricle=av.clone().add(new THREE.Vector3(0,-.3,0));
-   const from=phase===0?atrium:ventricle;
-   const to=phase===0?ventricle:outlet;
-   const cycle=phase===0?progress*2:(progress-.6)/.3;
-   const u=THREE.MathUtils.clamp(cycle,0,1);
-   const eased=u*u*(3-2*u);
-   const t=.2+.6*eased;
-   // Fade at the phase boundaries so a new flow path never jumps into view.
-   const fade=playing?THREE.MathUtils.smoothstep(u,0,.16)*(1-THREE.MathUtils.smoothstep(u,.84,1)):1;
-   arrow.children.forEach(mesh=>{mesh.material.opacity=fade;});
-   const dir=to.clone().sub(from);
-   if(dir.lengthSq()<.000001){arrow.visible=false;return;}
-   arrow.position.copy(from).lerp(to,t);
-   arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
-  });
- }
+ if(current==='heart')updateHeartFlow(0);
  const phase=phaseIndex();$('phase-caption').textContent=data().phases[phase]+(current==='biology'?` · ${phase+1}/7`:'');$('description').textContent=data().descriptions[phase];$('timeline').value=progress;
  if(phase!==lastPhase){document.querySelectorAll('.phase').forEach((b,i)=>{b.classList.toggle('active',i===phase);b.setAttribute('aria-pressed',String(i===phase));});if(playing&&arSession){const item=$('phases').children[phase];if(item)$('phases').scrollTo({left:Math.max(0,item.offsetLeft-8),behavior:'smooth'});}lastPhase=phase;}
  updateLabels();
@@ -137,6 +118,7 @@ function updateMathMetrics(){if(!$('math-volume'))return;const p=math.params,f=n
 function updateMetrics(){const p=physics.params;$('radius').textContent=Number.isFinite(p.r)?(p.r*1000).toFixed(2)+' mm':'∞';$('pitch').textContent=Number.isFinite(p.pitch)?(p.pitch*1000).toFixed(2)+' mm':'—';$('force-value').textContent=(p.force*1e15).toFixed(1)+' fN';$('field-value').textContent=physics.B.toFixed(2)+' T';$('velocity-value').textContent=physics.v.toFixed(2)+' × 10⁵ m/s';$('angle-value').textContent=physics.angle+'°';}
 function updateLabels(){if(!camera||!content||!model||loading){$('labels').hidden=true;return;}$('labels').hidden=!labelsVisible||!!arSession||external||loading;const rect=$('scene').getBoundingClientRect(),parent=stage.getBoundingClientRect();const anchors=current==='math'?math.anchors():current==='heart'?[bonePosition('right_atrium_jnt'),model.localToWorld(new THREE.Vector3(.028,.035,.006)),bonePosition('left_mitral_valve_jnt')]:current==='physics'?[new THREE.Vector3(-1,1.5,0),physics?.particle.position.clone(),physics?.force.position.clone()]:[new THREE.Vector3(.2,.5,0),new THREE.Vector3(-1,-.35,0),new THREE.Vector3(1.2,.7,0)];Array.from($('labels').children).forEach((el,i)=>{if(!anchors[i]){el.hidden=true;return;}const p=anchors[i].clone().project(camera);el.hidden=p.z>1||p.z<-1;el.style.left=Math.min(parent.width-154,Math.max(12,(p.x*.5+.5)*rect.width+20))+'px';el.style.top=Math.min(rect.bottom-parent.top-25,Math.max(rect.top-parent.top,(-p.y*.5+.5)*rect.height+rect.top-parent.top+(i-1)*22))+'px';});}
 function tick(time,frame){let dt=lastTime?Math.min(.08,(time-lastTime)/1000):0;lastTime=time;if(playing&&!loading&&$('lesson').hidden&&!$('lab-view').hidden){const previous=progress;const duration=current==='heart'?60/heartRate:current==='biology'?21:current==='math'?12:5;progress+=dt/duration*playSpeed;if(progress>=1){if(current==='biology'||current==='math'){progress=1;playing=false;updatePlaybackUI();}else progress%=1;}if(current==='heart'&&soundEnabled()){const crossed=t=>previous<=progress?previous<t&&progress>=t:previous<t||progress>=t;if(crossed(.5))playHeartSound(0);if(crossed(.9))playHeartSound(1);}updateModel();}
+ if(current==='heart'&&heartFlow&&flow&&!external&&!loading&&$('lesson').hidden&&!$('lab-view').hidden)updateHeartFlow(dt);
  if(toastUntil&&time>toastUntil){status('');toastUntil=0;}if(!arSession){controls?.update();if(stars){stars.rotation.y=Math.sin(time*.00006)*.2;stars.rotation.z=Math.sin(time*.00004)*.04;}updateLabels();}
  else if(frame){if(!hitRequested){hitRequested=true;arSession.requestReferenceSpace('viewer').then(space=>arSession.requestHitTestSource({space})).then(source=>hitSource=source).catch(()=>status('Détection de surface indisponible. Retournez en 3D.'));}if(hitSource){const hits=frame.getHitTestResults(hitSource);reticle.visible=hits.length>0&&!placed;if(hits.length){reticle.matrix.fromArray(hits[0].getPose(renderer.xr.getReferenceSpace()).transform.matrix);}}}
  if(renderer&&((!$('lab-view').hidden&&$('lesson').hidden)||arSession))renderer.render(scene,camera);
@@ -179,6 +161,61 @@ function updateCoursePage(){
  $('course-offer').hidden=!['biology','heart'].includes(current);$('course-reserve').href=page.url;$('source-course-link').href=page.url;
  $('comment-login').href='https://easy-university.com/login?redirect='+encodeURIComponent(new URL(page.url).pathname+new URL(page.url).search);
 }
+function renderCourseGrid(){
+ const grid=$('course-grid');if(!grid)return;
+ const order=['biology','heart','physics','math'];
+ const cards=order.map(key=>{
+  const page=coursePages[key];
+  const img=assetUrl(page.cover||'posters/'+key+'.jpg');
+  const teacher=page.teacher?`<span class="course-card-teacher"><span class="avatar">${page.initials}</span>${page.teacher}</span>`:'<span></span>';
+  return `<article class="course-card">
+   <div class="course-card-media"><img src="${img}" alt="${page.title}" loading="lazy"><span class="course-card-tag">${page.tag}</span></div>
+   <div class="course-card-body">
+    <h2>${page.title}</h2>
+    <p class="course-card-resource">${page.resource}</p>
+    <p class="course-card-about">${page.about}</p>
+    <div class="course-card-meta">${teacher}<span>${page.meta}</span></div>
+    <div class="course-card-actions">
+     <button class="blue-button" data-open-course="${key}">Ouvrir le cours <span aria-hidden="true">→</span></button>
+     <button class="course-card-lab" data-open-lab="${key}">Labo 3D <span aria-hidden="true">↗</span></button>
+    </div>
+   </div>
+  </article>`;
+ });
+ cards.splice(2,0,`<article class="course-card">
+  <div class="course-card-media"><img src="${assetUrl('posters/heart.jpg')}" alt="Explorer le cœur — Vue éclatée" loading="lazy"><span class="course-card-tag">L1 · Anatomie 3D</span></div>
+  <div class="course-card-body">
+   <h2>Explorer le cœur · Vue éclatée</h2>
+   <p class="course-card-resource">Anatomie cardiaque · 11 structures &amp; cavités</p>
+   <p class="course-card-about">Sépare les parois, oreillettes, gros vaisseaux et artères coronaires en vue éclatée, affiche les cavités internes et masque chaque structure individuellement.</p>
+   <div class="course-card-meta"><span></span><span>Vue éclatée · Cavités · 3D</span></div>
+   <div class="course-card-actions">
+    <a class="blue-button" href="./heart-anatomy.html" style="text-decoration:none">Ouvrir le laboratoire <span aria-hidden="true">↗</span></a>
+   </div>
+  </div>
+ </article>`);
+ grid.innerHTML=cards.join('');
+}
+async function showHomePage(pushHistory=true){
+ if(arSession)await arSession.end();
+ playing=false;updatePlaybackUI();
+ document.body.classList.remove('viewer-focused');
+ $('home-view').hidden=false;$('course-view').hidden=true;
+ document.title='Cours interactifs 3D & RA · Easy University';
+ if(pushHistory&&!document.body.classList.contains('embedded')){
+  const url=new URL(location.href);url.searchParams.delete('course');url.searchParams.delete('view');history.pushState(null,'',url);
+ }
+ window.scrollTo({top:0,behavior:'instant'});
+}
+async function openCoursePage(key,view='overview',pushHistory=true){
+ $('home-view').hidden=true;$('course-view').hidden=false;
+ if(pushHistory&&!document.body.classList.contains('embedded')){
+  const url=new URL(location.href);url.searchParams.set('course',key);if(view==='lab')url.searchParams.set('view','lab');else url.searchParams.delete('view');history.pushState(null,'',url);
+ }
+ if(loadedCourse!==key){await loadCourse(key);}else{current=key;updateCoursePage();}
+ setCourseView(view,false,false);
+ window.scrollTo({top:0,behavior:'instant'});
+}
 function setCourseView(view,scroll=false,updateURL=true){
  const isLab=view==='lab';if(!isLab){document.body.classList.remove('viewer-focused');$('expand-view').setAttribute('aria-pressed','false');$('expand-view').setAttribute('aria-label','Agrandir la vue 3D');}$('course-overview').hidden=isLab;$('lab-view').hidden=!isLab;
  for(const name of ['overview','lab']){const selected=name===view;$('tab-'+name).setAttribute('aria-selected',String(selected));$('tab-'+name).tabIndex=selected?0:-1;}
@@ -197,12 +234,23 @@ window.addEventListener('resize',()=>setMobileMenu(false,false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('mobile-menu-open'))setMobileMenu(false);});
 let noticeTimer;
 function pageNotice(text){clearTimeout(noticeTimer);$('page-notice').textContent=text;$('page-notice').hidden=false;noticeTimer=setTimeout(()=>$('page-notice').hidden=true,4000);}
-document.addEventListener('click',async e=>{const button=e.target.closest('button');if(!button)return;const id=button.id;
- if(button.dataset.course){$('course-dialog').close();if(button.dataset.course!==current){const url=new URL(location.href);url.searchParams.set('course',button.dataset.course);history.replaceState(null,'',url);await loadCourse(button.dataset.course);}return;}
+window.addEventListener('popstate',async()=>{
+ if(document.body.classList.contains('embedded'))return;
+ const p=new URLSearchParams(location.search),c=p.get('course');
+ if(Object.hasOwn(courses,c))await openCoursePage(c,p.get('view')==='lab'?'lab':'overview',false);
+ else await showHomePage(false);
+});
+document.addEventListener('click',async e=>{
+ const navLink=e.target.closest('#nav-courses,#crumb-home');
+ if(navLink){e.preventDefault();setMobileMenu(false,false);await showHomePage();return;}
+ const button=e.target.closest('button');if(!button)return;const id=button.id;
+ if(button.dataset.openCourse){await openCoursePage(button.dataset.openCourse,'overview');return;}
+ if(button.dataset.openLab){await openCoursePage(button.dataset.openLab,'lab');return;}
+ if(button.dataset.course){$('course-dialog').close();await openCoursePage(button.dataset.course,$('lab-view').hidden?'overview':'lab');return;}
  if(button.dataset.phase!==undefined){const i=+button.dataset.phase;playing=false;updatePlaybackUI();if(current==='physics'){physics.angle=[0,90,75][i];$('angle').value=physics.angle;physics.rebuild();updateMetrics();focus();progress=0;if(isiOS())preparePhysicsAR();}else progress=data().bookmarks[i];updateModel();if(current==='math'&&isiOS())preparePhysicsAR();return;}
  if(button.classList.contains('dialog-close')){button.closest('dialog').close();return;}
  if(id==='menu'||id==='lesson-menu'||id==='course-switch'){if(arSession)await arSession.end();$('course-dialog').showModal();}
- if(id==='credits-button'||id==='viewer-sources'){if(arSession)await arSession.end();$('credits-dialog').showModal();}
+ if(id==='credits-button'||id==='viewer-sources'||id==='home-credits-button'){if(arSession)await arSession.end();$('credits-dialog').showModal();}
  if(id==='explore'||id==='preview')openViewer();
  if(id==='exit'){document.body.classList.remove('viewer-focused');if(arSession)await arSession.end();playing=false;if(document.body.classList.contains('embedded')){$('lesson').hidden=false;app.classList.add('lesson-open');}else setCourseView('overview',true);}
  if(['resource-open','resource-lesson','shortcut-open','tab-lab'].includes(id)){setCourseView('lab',true);}
@@ -239,8 +287,10 @@ document.querySelector('.mobile-control-tabs').addEventListener('keydown',e=>{if
 document.querySelector('.course-view-tabs').addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const view=e.key==='Home'?'overview':e.key==='End'?'lab':$('tab-overview').getAttribute('aria-selected')==='true'?'lab':'overview';setCourseView(view);$('tab-'+view).focus();});
 app.classList.add('controls-collapsed');$('controls-toggle').setAttribute('aria-expanded','false');$('control-details').hidden=true;
 $('labels-toggle').setAttribute('aria-pressed',String(labelsVisible));
+renderCourseGrid();
 setMobileMenu(false,false);
-setCourseView(document.body.classList.contains('embedded')||pageParams.get('view')==='lab'?'lab':'overview',false,false);
+if(startOnHome){$('home-view').hidden=false;$('course-view').hidden=true;document.title='Cours interactifs 3D & RA · Easy University';}
+else{$('home-view').hidden=true;$('course-view').hidden=false;setCourseView(document.body.classList.contains('embedded')||pageParams.get('view')==='lab'?'lab':'overview',false,false);}
 init();
 
 

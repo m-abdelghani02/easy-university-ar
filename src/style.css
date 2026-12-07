@@ -1,10 +1,10 @@
-@font-face{font-family:"Schibsted Grotesk Variable";font-style:normal;font-display:swap;font-weight:400 900;src:url('/brand/display.woff2') format('woff2')}
+@font-face{font-family:"Schibsted Grotesk Variable";font-style:normal;font-display:swap;font-weight:400 900;src:url('../brand/display.woff2') format('woff2')}
 
-@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:400;src:url('/brand/body.woff2') format('woff2')}
+@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:400;src:url('../brand/body.woff2') format('woff2')}
 
-@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:500;src:url('/brand/body-500.woff2') format('woff2')}
+@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:500;src:url('../brand/body-500.woff2') format('woff2')}
 
-@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:600 900;src:url('/brand/body-600.woff2') format('woff2')}
+@font-face{font-family:"Fira Sans";font-style:normal;font-display:swap;font-weight:600 900;src:url('../brand/body-600.woff2') format('woff2')}
 :root{--eu-encre:#1f3fe0;--eu-encre-600:#1c2eba;--eu-minuit:#0b0f2e;--eu-surligneur:#ff5f12;--eu-peche:#ffe8d9;--eu-ciel:#e1ecff;--eu-brume:#f2f3f7;--eu-copie:#fff;--eu-line:#e4e6ec;--eu-muted:#5d6373;--eu-font-display:"Schibsted Grotesk Variable",Arial,sans-serif;--eu-font:"Fira Sans","Segoe UI",sans-serif;--eu-shadow:0 1px 2px #0b0f2e0d,0 12px 32px -20px #0b0f2e38;--eu-radius-xl:22px;--eu-ease:cubic-bezier(.2,0,.38,.9);font-family:var(--eu-font);color:var(--eu-minuit);background:var(--eu-brume);font-synthesis:none;scroll-behavior:smooth;scroll-padding-top:95px}
 *{box-sizing:border-box}
 body{margin:0}
@@ -284,3 +284,30 @@ dialog h2{font-size:22px;margin:0 25px 22px 0;letter-spacing:-.03em}
 .course-rail .site-brand{font-size:14px;padding-left:3px;gap:5px}
 .course-rail .brand-sign{width:28px;height:28px}
 }
+
+.link-button{background:none;padding:0;font:inherit;color:var(--eu-encre);font-weight:500}
+.link-button:hover{text-decoration:underline}
+.home-view[hidden],#course-view[hidden]{display:none}
+.home-head{margin-bottom:28px}
+.home-head h1{margin:12px 0 8px;font:700 32px/1.12 var(--eu-font-display);letter-spacing:-.025em;color:var(--eu-minuit)}
+.home-head p{margin:0;max-width:62ch;font-size:15px;line-height:1.6;color:var(--eu-muted)}
+.course-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.course-card{display:flex;flex-direction:column;background:var(--eu-copie);border:1px solid var(--eu-line);border-radius:var(--eu-radius-xl);overflow:hidden;box-shadow:var(--eu-shadow);transition:transform .18s var(--eu-ease),box-shadow .18s var(--eu-ease)}
+.course-card:hover{transform:translateY(-2px);box-shadow:0 8px 28px -14px #0b0f2e2b}
+.course-card-media{position:relative;aspect-ratio:16/9;background:#0a1423;overflow:hidden}
+.course-card-media img{width:100%;height:100%;object-fit:cover;display:block}
+.course-card-tag{position:absolute;top:12px;left:12px;padding:5px 12px;border-radius:999px;background:#ffffffeb;backdrop-filter:blur(6px);color:var(--eu-encre);font:700 11px/1 var(--eu-font)}
+.course-card-body{display:flex;flex-direction:column;gap:10px;padding:20px 22px 22px;flex:1}
+.course-card-body h2{margin:0;font:700 20px/1.2 var(--eu-font-display);letter-spacing:-.015em;color:var(--eu-minuit)}
+.course-card-resource{margin:0;font:600 13px/1.4 var(--eu-font);color:var(--eu-encre)}
+.course-card-about{margin:0;font-size:13.5px;line-height:1.55;color:var(--eu-muted);flex:1}
+.course-card-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:4px;font-size:12px;color:var(--eu-muted)}
+.course-card-teacher{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--eu-minuit)}
+.course-card-teacher .avatar{width:26px;height:26px;font-size:11px}
+.course-card-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:8px;border-top:1px solid var(--eu-line)}
+.course-card-actions .blue-button{flex:1;min-width:140px;min-height:42px;padding:0 16px;font-size:13px}
+.course-card-lab{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 16px;border-radius:999px;background:var(--eu-ciel);color:var(--eu-encre);font:700 13px/1 var(--eu-font)}
+.course-card-lab:hover{background:#d4e4ff}
+.course-card-extra{display:inline-flex;align-items:center;justify-content:center;width:100%;min-height:36px;border-radius:10px;background:var(--eu-brume);color:var(--eu-minuit);font:600 12px/1 var(--eu-font);text-decoration:none}
+.course-card-extra:hover{background:#e7e9f0}
+@media(max-width:760px){.home-head h1{font-size:25px}.course-grid{grid-template-columns:1fr;gap:16px}}
