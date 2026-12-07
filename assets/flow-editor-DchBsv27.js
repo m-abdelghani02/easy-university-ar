@@ -1,4 +1,4 @@
-import{c as m,D as w}from"./main-BpFu5WAV.js";import"./RoomEnvironment-B0GSbGpQ.js";const b={filling:.2,ejection:.72,relaxation:.94};function S({getFlow:l,setPhaseProgress:c,refreshFlow:p}){const f=document.createElement("style");f.textContent=`
+import{c as m,D as w}from"./main-BHjrQI5Q.js";import"./RoomEnvironment-B0GSbGpQ.js";const b={filling:.2,ejection:.72,relaxation:.94};function S({getFlow:l,setPhaseProgress:c,refreshFlow:p}){const f=document.createElement("style");f.textContent=`
     .flow-ed{position:fixed;top:14px;right:14px;z-index:90;width:min(330px,calc(100vw - 28px));background:#0d1b2ef2;color:#e7eefc;border:1px solid #3c5a82;border-radius:16px;padding:12px 14px;font:12px/1.4 "Fira Sans","Segoe UI",sans-serif;box-shadow:0 16px 40px #0009;backdrop-filter:blur(10px)}
     .flow-ed-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
     .flow-ed-head strong{font-size:13px;color:#fff;letter-spacing:.01em}
